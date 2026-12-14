@@ -20,6 +20,19 @@ from ..schema import Claim, ClaimType
 _TYPE = re.compile(r"\bType\s*(\d+)\b", re.IGNORECASE)
 _SLUG = re.compile(r"[^a-z0-9]+")
 
+# EmeraldData spells some companies several ways (checked against the CSV,
+# 2026-12-14). Map each spelling to one organisation id.
+COMPANY_ALIASES = {
+    "amazon web services": "amazon",
+    "evgo / amazon": "amazon",
+    "shell energy": "shell",
+    "lufthansa": "lufthansa-group",
+    "nestle": "nestle",
+    "nestlé": "nestle",
+    "nestlé uk": "nestle",
+    "keurig dr pepper inc.": "keurig-dr-pepper",
+}
+
 
 class EmeraldItem(BaseModel):
     unique_id: int
@@ -35,7 +48,8 @@ class EmeraldItem(BaseModel):
 
     @property
     def org_id(self) -> str:
-        return _SLUG.sub("-", self.company.lower()).strip("-")
+        key = self.company.strip().lower()
+        return COMPANY_ALIASES.get(key) or _SLUG.sub("-", key).strip("-")
 
 
 def load_emeralddata(path: str | Path, limit: Optional[int] = None) -> list[EmeraldItem]:

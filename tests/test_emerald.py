@@ -71,3 +71,12 @@ def test_cli_eval_emerald(csv_path, tmp_path, capsys):
     assert res["metrics"]["n"] == 4 and len(res["items"]) == 4
     # Without an evidence graph only the vague claim (R4) gets a verdict.
     assert res["metrics"]["coverage"] == 0.25
+
+
+def test_company_aliases_merge():
+    from esgproof.datasets import EmeraldItem
+
+    ids = {EmeraldItem(unique_id=1, claim="x", gold_label="greenwashing", company=c).org_id
+           for c in ["Nestlé", "Nestle", "Nestlé UK"]}
+    assert ids == {"nestle"}
+    assert EmeraldItem(unique_id=2, claim="x", gold_label="greenwashing", company="Amazon Web Services").org_id == "amazon"
