@@ -43,7 +43,10 @@ RULES_BY_CODE = {r.code: r for r in [*RULES, R0]}
 
 def run_rules(ctx: RuleContext) -> list[RuleResult]:
     results = []
+    disabled = set(ctx.cfg.get("rules", {}).get("disabled", []) or [])
     for rule in RULES:
+        if rule.code in disabled:
+            continue
         res = rule.check(ctx)
         if res is not None:
             res.greenwashing_type = rule.greenwashing_type

@@ -73,6 +73,8 @@ def cmd_extract(args, cfg) -> None:
 
 
 def cmd_eval_emerald(args, cfg) -> None:
+    if args.disable:
+        cfg["rules"]["disabled"] = list(args.disable)
     from .datasets import claim_from_item, load_emeralddata
     from .evaluate import binary_metrics, reason_type_table, to_binary
     from .pipeline import assess_claim
@@ -82,7 +84,9 @@ def cmd_eval_emerald(args, cfg) -> None:
     ext = _extractor(args.extractor, cfg)
     gold, pred, rows, per_item = [], [], [], []
     for it in items:
-        claim = claim_from_item(it, ext, cfg, args.period)
+        # Use the company's own report year when the graph has one.
+        years = [d.published_on.year for d in graph.documents_of(it.org_id)]
+        claim = claim_from_item(it, ext, cfg, max(years) if years else args.period)
         proof = assess_claim(claim, graph, cfg)
         codes = [r["code"] for r in proof.reasons]
         gold.append(it.gold_label)
@@ -100,6 +104,16 @@ def cmd_eval_emerald(args, cfg) -> None:
           f"acc_all={m['accuracy_all']:.3f} macroF1_covered={m['macro_f1_covered']:.3f}", file=sys.stderr)
     if not args.out:
         print(text)
+
+
+def cmd_build_graph(args, cfg) -> None:
+    from .adapters import graph_to_json, load_emeraldmind_kpis
+
+    graph, report = load_emeraldmind_kpis(args.kpis_dir)
+    Path(args.out).write_text(json.dumps(graph_to_json(graph), indent=1), encoding="utf-8")
+    if args.report:
+        Path(args.report).write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps(report["summary"], indent=2), file=sys.stderr)
 
 
 def main(argv=None) -> None:
@@ -129,11 +143,17 @@ def main(argv=None) -> None:
     v.add_argument("--extractor", choices=["llm", "heuristic"], default="heuristic")
     v.add_argument("--period", type=int, default=2023)
     v.add_argument("--limit", type=int)
+    v.add_argument("--disable", nargs="*", default=[], help="rule codes to switch off, e.g. R2")
     v.add_argument("--out")
+
+    b = sub.add_parser("build-graph", help="build an evidence graph from EmeraldMind's kpis.tar.gz (unpacked)")
+    b.add_argument("kpis_dir")
+    b.add_argument("--out", required=True)
+    b.add_argument("--report", help="write mapping stats and value conflicts here")
 
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
-    {"assess": cmd_assess, "extract": cmd_extract, "eval-emerald": cmd_eval_emerald}[args.cmd](args, cfg)
+    {"assess": cmd_assess, "extract": cmd_extract, "eval-emerald": cmd_eval_emerald, "build-graph": cmd_build_graph}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":

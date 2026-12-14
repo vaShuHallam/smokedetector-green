@@ -7,7 +7,7 @@ from typing import Optional
 
 from .base import Rule, RuleContext, RuleResult
 
-_SCOPE_KPI = re.compile(r"scope(\d)")
+_SCOPE_KPI = re.compile(r"scope(\d+)")
 _NAMES_SCOPE = re.compile(r"scope\s*[123]", re.IGNORECASE)
 
 
@@ -16,7 +16,7 @@ def _cited_scopes(ctx: RuleContext) -> set[int]:
     for kpi in ctx.claim.kpis:
         m = _SCOPE_KPI.search(kpi)
         if m:
-            scopes.add(int(m.group(1)))
+            scopes.update(int(d) for d in m.group(1))  # "12" -> {1, 2}
     return scopes
 
 
@@ -36,9 +36,10 @@ def check(ctx: RuleContext) -> Optional[RuleResult]:
     if not scope3:
         return None
     s3 = sum(o.value for o in scope3)
-    cited_obs = [
-        o for s in sorted(cited) for o in ctx.graph.observations(c.org, kpi=f"ghg_scope{s}", period=c.period)
-    ]
+    claim_scope_kpis = [k for k in c.kpis if k.startswith("ghg_scope") and k != "ghg_scope3"]
+    cited_obs = [o for k in claim_scope_kpis for o in ctx.graph.observations(c.org, kpi=k, period=c.period)]
+    if not cited_obs:
+        cited_obs = [o for s in sorted(cited) for o in ctx.graph.observations(c.org, kpi=f"ghg_scope{s}", period=c.period)]
     cited_total = sum(o.value for o in cited_obs)
     if s3 <= cited_total:
         return None

@@ -9,6 +9,8 @@ A record of which parts of this project were produced with an AI assistant (Clau
 
 | 2026-12-14 | M2 | `extract/` (PDF parsing, LLM and heuristic extractors, span validation), `datasets/emerald.py`, `evaluate.py`, CLI subcommands, sample report text, tests; R1 refinement (no "missing goal" when the company's reports are absent) | To run on real reports and EmeraldData, review extraction quality, and decide the Type -> reason-code mapping |
 
+| 2026-12-14 | M3 (start) | `adapters/emeraldmind.py` (unit normalisation, title->KPI mapping, majority rule for conflicting values), `build-graph` command, rule switches for ablations, first EmeraldData run | Decide R1/R4 changes, run the LLM extractor, interpret results |
+
 ## Notes for the write-up
 
 - Rule thresholds (R5 age, R7 offset share, I/R/S values, verdict cut-offs) are initial guesses and must be tuned and justified by the author.

@@ -44,6 +44,7 @@ matching:
   value_tolerance: 0.05 # relative tolerance when comparing claimed vs observed values
 
 rules:
+  disabled: []           # e.g. [R2] for ablations
   R5_max_age_years: 2
   R7_max_offset_share: 0.50
   vague_terms:
@@ -69,6 +70,7 @@ kpis:
   ghg_scope1: { category: emissions, better: lower, unit: tCO2e }
   ghg_scope2: { category: emissions, better: lower, unit: tCO2e }
   ghg_scope3: { category: emissions, better: lower, unit: tCO2e }
+  ghg_scope12: { category: emissions, better: lower, unit: tCO2e }
   ghg_total:  { category: emissions, better: lower, unit: tCO2e }
   energy_renewable_share: { category: energy, better: higher, unit: "%" }
   energy_consumption: { category: energy, better: lower, unit: MWh }
