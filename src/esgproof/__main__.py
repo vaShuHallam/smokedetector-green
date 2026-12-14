@@ -1,25 +1,43 @@
-"""Command line: python -m esgproof GRAPH.json CLAIMS.json [--config FILE] [--json]"""
+"""Command line.
+
+  python -m esgproof assess GRAPH.json CLAIMS.json [--json]
+  python -m esgproof extract REPORT.pdf --org ID --period YEAR [--name "Company"] [--extractor llm|heuristic] [--out claims.json]
+  python -m esgproof eval-emerald emerald_data.csv [--graph GRAPH.json] [--extractor heuristic|llm] [--limit N] [--out results.json]
+"""
 
 from __future__ import annotations
 
 import argparse
+import json
+import sys
+from pathlib import Path
 
 from . import assess, load_claims, load_config, load_graph
+from .schema import EvidenceGraph
 
 
-def main(argv=None) -> None:
-    ap = argparse.ArgumentParser(prog="esgproof", description="Assess ESG claims against an evidence graph.")
-    ap.add_argument("graph")
-    ap.add_argument("claims")
-    ap.add_argument("--config")
-    ap.add_argument("--json", action="store_true", help="print the full assessment as JSON")
-    args = ap.parse_args(argv)
+def _load_env() -> None:
+    try:
+        from dotenv import load_dotenv
 
-    result = assess(load_claims(args.claims), load_graph(args.graph), load_config(args.config))
+        load_dotenv()
+    except ImportError:
+        pass
+
+
+def _extractor(name: str, cfg: dict):
+    from .extract import HeuristicExtractor, LLMExtractor, client_from_config
+
+    if name == "llm":
+        return LLMExtractor(client_from_config(cfg))
+    return HeuristicExtractor(vague_terms=cfg["rules"].get("vague_terms"))
+
+
+def cmd_assess(args, cfg) -> None:
+    result = assess(load_claims(args.claims), load_graph(args.graph), cfg)
     if args.json:
         print(result.model_dump_json(indent=2))
         return
-
     print(f"Report {result.report_id}: {result.verdict.value.upper()}  "
           f"(ESG-KAS {result.esg_kas:.2f}, coverage {result.coverage:.0%})")
     print(f"  {result.verdict_reason}\n")
@@ -28,6 +46,94 @@ def main(argv=None) -> None:
         print(f"[{p.claim_id}] {p.label.value:<12} {codes:<8} w={p.weight:.2f}  {p.span}")
         for r in p.reasons:
             print(f"      {r['code']} {r['name']}: {r['detail']}")
+
+
+def cmd_extract(args, cfg) -> None:
+    from .extract import extract_claims, parse_pdf, parse_text
+
+    path = Path(args.report)
+    max_chars = cfg["extraction"]["max_passage_chars"]
+    if path.suffix.lower() == ".pdf":
+        report = parse_pdf(path, report_id=args.report_id, max_chars=max_chars)
+    else:
+        report = parse_text(path.read_text(encoding="utf-8"), report_id=args.report_id or path.stem, max_chars=max_chars)
+    result = extract_claims(
+        report, _extractor(args.extractor, cfg), cfg, org=args.org, period=args.period,
+        org_name=args.name, prefilter=cfg["extraction"]["prefilter"], max_passages=args.max_passages,
+    )
+    payload = {"claims": [c.model_dump(mode="json") for c in result.claims],
+               "_extraction": {k: v for k, v in result.model_dump(mode="json").items() if k != "claims"}}
+    text = json.dumps(payload, indent=2)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    else:
+        print(text)
+    print(f"{len(result.claims)} claims from {result.n_passages_sent}/{result.n_passages} passages "
+          f"({result.extractor}); {len(result.dropped)} dropped", file=sys.stderr)
+
+
+def cmd_eval_emerald(args, cfg) -> None:
+    from .datasets import claim_from_item, load_emeralddata
+    from .evaluate import binary_metrics, reason_type_table, to_binary
+    from .pipeline import assess_claim
+
+    items = load_emeralddata(args.csv, limit=args.limit)
+    graph = load_graph(args.graph) if args.graph else EvidenceGraph()
+    ext = _extractor(args.extractor, cfg)
+    gold, pred, rows, per_item = [], [], [], []
+    for it in items:
+        claim = claim_from_item(it, ext, cfg, args.period)
+        proof = assess_claim(claim, graph, cfg)
+        codes = [r["code"] for r in proof.reasons]
+        gold.append(it.gold_label)
+        pred.append(to_binary(proof.label))
+        rows.append((it.silver_type, codes))
+        per_item.append({"unique_id": it.unique_id, "gold": it.gold_label, "label": proof.label.value,
+                         "reasons": codes, "silver_type": it.silver_type, "claim_type": claim.claim_type.value})
+    out = {"metrics": binary_metrics(gold, pred), "type_vs_reason": reason_type_table(rows),
+           "extractor": args.extractor, "config_version": cfg["config_version"], "items": per_item}
+    text = json.dumps(out, indent=2)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    m = out["metrics"]
+    print(f"n={m['n']} coverage={m['coverage']:.0%} acc_covered={m['accuracy_covered']:.3f} "
+          f"acc_all={m['accuracy_all']:.3f} macroF1_covered={m['macro_f1_covered']:.3f}", file=sys.stderr)
+    if not args.out:
+        print(text)
+
+
+def main(argv=None) -> None:
+    _load_env()
+    ap = argparse.ArgumentParser(prog="esgproof", description="Explainable evidence assessment of ESG claims.")
+    ap.add_argument("--config")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("assess", help="assess claims against an evidence graph")
+    a.add_argument("graph")
+    a.add_argument("claims")
+    a.add_argument("--json", action="store_true")
+
+    e = sub.add_parser("extract", help="extract claims from a report (.pdf or .txt)")
+    e.add_argument("report")
+    e.add_argument("--org", required=True, help="organisation id used in the graph")
+    e.add_argument("--period", type=int, required=True, help="reporting year")
+    e.add_argument("--name", help="company name shown to the extractor")
+    e.add_argument("--report-id")
+    e.add_argument("--extractor", choices=["llm", "heuristic"], default="heuristic")
+    e.add_argument("--max-passages", type=int, help="cap LLM calls while testing")
+    e.add_argument("--out")
+
+    v = sub.add_parser("eval-emerald", help="evaluate on the EmeraldData CSV")
+    v.add_argument("csv")
+    v.add_argument("--graph", help="evidence graph JSON (milestone 3); empty graph if omitted")
+    v.add_argument("--extractor", choices=["llm", "heuristic"], default="heuristic")
+    v.add_argument("--period", type=int, default=2023)
+    v.add_argument("--limit", type=int)
+    v.add_argument("--out")
+
+    args = ap.parse_args(argv)
+    cfg = load_config(args.config)
+    {"assess": cmd_assess, "extract": cmd_extract, "eval-emerald": cmd_eval_emerald}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,10 @@ def check(ctx: RuleContext) -> Optional[RuleResult]:
 
     goals = [g for kpi in c.kpis for g in ctx.graph.goals(c.org, kpi=kpi)]
     if not goals:
+        # Only meaningful if the company's own reporting is in the graph;
+        # otherwise the absence is missing data, not a missing commitment.
+        if not ctx.graph.documents_of(c.org):
+            return None
         return RuleResult(
             code="R1",
             name="Commitment without track record",

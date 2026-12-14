@@ -246,6 +246,9 @@ class EvidenceGraph:
             out.append(f)
         return out
 
+    def documents_of(self, org: str) -> list[Document]:
+        return [d for d in self._of("Document") if d.org == org]
+
     def organisation(self, org_id: str) -> Optional[Organisation]:
         node = self.get(org_id)
         return node if isinstance(node, Organisation) else None

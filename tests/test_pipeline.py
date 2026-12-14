@@ -23,7 +23,7 @@ def test_proofs_are_json_and_carry_provenance(claims, graph, cfg):
     payload = json.loads(result.model_dump_json())
     proof = next(p for p in payload["proofs"] if p["claim_id"] == "c02")
     assert proof["label"] == "weightless"
-    assert proof["config_version"] == "v0.1"
+    assert proof["config_version"] == cfg["config_version"]
     ev = proof["evidence"][0]
     assert ev["path"][-1] == ev["document_id"]
     assert ev["source_type"] == "self_reported"

@@ -2,7 +2,17 @@
 # Every threshold here is reported inside each proof object so a reader can
 # see exactly why a rule fired. Tune on the dev split; report sensitivity.
 
-config_version: "v0.1"
+config_version: "v0.2"
+
+llm:
+  provider: anthropic        # key from ANTHROPIC_API_KEY (environment or .env), never stored here
+  model: claude-sonnet-5-5
+  max_tokens: 2000
+  temperature: 0.0
+
+extraction:
+  max_passage_chars: 1500
+  prefilter: true            # skip passages with no environmental terms
 
 scoring:
   alpha: 0.5            # weight of semantic similarity in TMS

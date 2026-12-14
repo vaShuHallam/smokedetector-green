@@ -17,4 +17,4 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
       - run: pytest -q
-      - run: python -m esgproof data/samples/acme_graph.json data/samples/acme_claims.json
+      - run: python -m esgproof assess data/samples/acme_graph.json data/samples/acme_claims.json

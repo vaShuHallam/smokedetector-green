@@ -16,7 +16,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0"]
+dev = ["pytest>=7.0", "pypdf>=4.0", "reportlab>=4.0"]
+pdf = ["pypdf>=4.0"]
+llm = ["anthropic>=0.40", "python-dotenv>=1.0"]
 api = ["fastapi>=0.110", "uvicorn>=0.29"]
 embeddings = ["sentence-transformers>=2.6"]
 

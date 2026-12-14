@@ -8,16 +8,46 @@ It builds on [EmeraldMind](https://arxiv.org/abs/2512.11506), which provides the
 
 ## Status
 
-Milestone 1 of 6: schema, rules R1–R8, scoring and proof objects, tested on a synthetic graph. Claim extraction with an LLM (M2) and the EmeraldGraph/EmeraldDB adapters (M3) come next. See `docs/design.md`.
+- **M1 (done):** schema, rules R1–R8, scoring and proof objects, tested on a synthetic graph.
+- **M2 (done, needs real-data runs):** PDF parsing, claim extraction with an LLM or a rule-based baseline, span validation, EmeraldData loader and metrics.
+- **M3 (next):** build the evidence graph from real reports (KPI tables) and adapt EmeraldGraph/EmeraldDB.
+
+See `docs/design.md`.
 
 ## Quick start
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev,llm]"
 pytest
-python -m esgproof data/samples/acme_graph.json data/samples/acme_claims.json
-python -m esgproof data/samples/acme_graph.json data/samples/acme_claims.json --json > out.json
+
+# Assess hand-written claims against the sample graph
+python -m esgproof assess data/samples/acme_graph.json data/samples/acme_claims.json
+
+# Extract claims from a report, then assess them
+python -m esgproof extract data/samples/acme_report_2025.txt --org acme --period 2025 --out claims.json
+python -m esgproof assess data/samples/acme_graph.json claims.json --json > out.json
 ```
+
+### Real reports with the LLM extractor
+
+```bash
+cp .env.example .env          # then put your key in .env (never commit it)
+python -m esgproof extract report.pdf --org acme --period 2024 --name "ACME plc" \
+    --extractor llm --max-passages 20 --out claims.json
+```
+
+`--max-passages` caps API calls while you test. Every kept claim's span is checked to occur verbatim in the report; anything else is logged under `_extraction.dropped`.
+
+### EmeraldData
+
+Download `emerald_data.csv` from the Hugging Face dataset `geoka/EmeraldData` (CC-BY-4.0), then:
+
+```bash
+python -m esgproof eval-emerald emerald_data.csv --extractor heuristic --out results_heuristic.json
+python -m esgproof eval-emerald emerald_data.csv --extractor llm --limit 50 --out results_llm.json
+```
+
+Until the evidence graph exists (M3), only claims judged on their wording alone (R4) get a verdict, so coverage will be low. That is expected. `type_vs_reason` in the output cross-tabulates EmeraldData's "Type N" justifications against the fired reason codes.
 
 ## Reason codes
 
@@ -57,6 +87,9 @@ src/esgproof/
   scoring.py     TMS, I/R/S, ESG-KAS
   proof.py       proof objects, rationale and counterfactual templates
   pipeline.py    assess() -> ReportAssessment
+  extract/       pdf.py (passages + offsets), llm.py (clients), claims.py (extractors + validation)
+  datasets/      emerald.py (EmeraldData loader)
+  evaluate.py    binary metrics with abstention, Type vs reason table
 config/default.yaml
 data/samples/    synthetic ACME graph and claims (fictional company)
 tests/
