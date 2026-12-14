@@ -1,0 +1,69 @@
+# esgproof default configuration (v0.1)
+# Every threshold here is reported inside each proof object so a reader can
+# see exactly why a rule fired. Tune on the dev split; report sensitivity.
+
+config_version: "v0.1"
+
+scoring:
+  alpha: 0.5            # weight of semantic similarity in TMS
+  beta: 0.5             # weight of entity presence ratio in TMS
+  independence:         # I factor by source type
+    independent: 1.0
+    assured: 0.7
+    self_reported: 0.4
+  recency_lambda: 0.35  # R = exp(-lambda * age_years)
+  specificity:          # S factor
+    full: 1.0           # figure with unit, boundary and period
+    figure_only: 0.6
+    qualitative: 0.3
+  claim_scores:         # cs(y), following ClaimVer
+    supported: 2
+    weightless_with_evidence: 1
+    weightless_no_evidence: 0
+    unverifiable: 0
+    contradicted: -1
+  gamma_negative: 3.0   # steeper penalty below zero
+  gamma_positive: 1.0
+
+verdict:
+  min_coverage: 0.40    # abstain if fewer claims have relevant evidence
+  risk_below: 0.40      # ESG-KAS below this -> greenwashing risk
+  low_risk_above: 0.60  # ESG-KAS above this -> low risk
+
+matching:
+  value_tolerance: 0.05 # relative tolerance when comparing claimed vs observed values
+
+rules:
+  R5_max_age_years: 2
+  R7_max_offset_share: 0.50
+  vague_terms:
+    - eco-friendly
+    - environmentally friendly
+    - green
+    - sustainable
+    - planet-friendly
+    - nature-positive
+    - climate-friendly
+    - responsible
+    - clean
+    - conscious
+    - care deeply
+    - cares deeply
+    - committed to the planet
+    - natural
+    - low-impact
+
+# KPI registry: category groups related KPIs (used by R6) and `better`
+# says which direction counts as improvement.
+kpis:
+  ghg_scope1: { category: emissions, better: lower, unit: tCO2e }
+  ghg_scope2: { category: emissions, better: lower, unit: tCO2e }
+  ghg_scope3: { category: emissions, better: lower, unit: tCO2e }
+  ghg_total:  { category: emissions, better: lower, unit: tCO2e }
+  energy_renewable_share: { category: energy, better: higher, unit: "%" }
+  energy_consumption: { category: energy, better: lower, unit: MWh }
+  water_withdrawal: { category: water, better: lower, unit: m3 }
+  water_intensity:  { category: water, better: lower, unit: m3/unit }
+  waste_total: { category: waste, better: lower, unit: t }
+  waste_recycled_share: { category: waste, better: higher, unit: "%" }
+  packaging_recyclable_share: { category: waste, better: higher, unit: "%" }

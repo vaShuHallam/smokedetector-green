@@ -1,0 +1,36 @@
+{
+  "_note": "Synthetic test graph. ACME Industries is fictional; all figures are invented to exercise each rule.",
+  "organisations": [
+    {"id": "acme", "name": "ACME Industries", "aliases": ["ACME"]}
+  ],
+  "documents": [
+    {"id": "doc_esg_2025", "org": "acme", "title": "ACME Sustainability Report 2025", "source_type": "self_reported", "publisher": "ACME Industries", "published_on": "2026-03-31"},
+    {"id": "doc_kpi_2025", "org": "acme", "title": "ACME ESG KPI Annex 2025", "source_type": "assured", "publisher": "ACME Industries", "published_on": "2026-03-31", "assurance_level": "limited"},
+    {"id": "doc_kpi_2021", "org": "acme", "title": "ACME ESG KPI Annex 2021", "source_type": "assured", "publisher": "ACME Industries", "published_on": "2022-03-31", "assurance_level": "limited"},
+    {"id": "doc_reg_2026", "org": "acme", "title": "Advertising regulator ruling on ACME packaging claims", "source_type": "independent", "publisher": "Example Advertising Regulator", "published_on": "2026-05-10"}
+  ],
+  "observations": [
+    {"id": "obs_s1_2024", "org": "acme", "kpi": "ghg_scope1", "value": 13000, "unit": "tCO2e", "period": 2024, "boundary": "operational control", "scope": 1, "document_id": "doc_kpi_2025", "page": 4},
+    {"id": "obs_s1_2025", "org": "acme", "kpi": "ghg_scope1", "value": 12000, "unit": "tCO2e", "period": 2025, "boundary": "operational control", "scope": 1, "document_id": "doc_kpi_2025", "page": 4},
+    {"id": "obs_s2_2024", "org": "acme", "kpi": "ghg_scope2", "value": 8500, "unit": "tCO2e", "period": 2024, "boundary": "operational control", "scope": 2, "method": "market-based", "document_id": "doc_kpi_2025", "page": 4},
+    {"id": "obs_s2_2025", "org": "acme", "kpi": "ghg_scope2", "value": 8000, "unit": "tCO2e", "period": 2025, "boundary": "operational control", "scope": 2, "method": "market-based", "document_id": "doc_kpi_2025", "page": 4},
+    {"id": "obs_s3_2025", "org": "acme", "kpi": "ghg_scope3", "value": 400000, "unit": "tCO2e", "period": 2025, "boundary": "value chain", "scope": 3, "document_id": "doc_kpi_2025", "page": 5},
+    {"id": "obs_ren_2024", "org": "acme", "kpi": "energy_renewable_share", "value": 40, "unit": "%", "period": 2024, "boundary": "operational control", "document_id": "doc_kpi_2025", "page": 6},
+    {"id": "obs_ren_2025", "org": "acme", "kpi": "energy_renewable_share", "value": 60, "unit": "%", "period": 2025, "boundary": "operational control", "document_id": "doc_kpi_2025", "page": 6},
+    {"id": "obs_en_2024", "org": "acme", "kpi": "energy_consumption", "value": 100000, "unit": "MWh", "period": 2024, "boundary": "operational control", "document_id": "doc_kpi_2025", "page": 6},
+    {"id": "obs_en_2025", "org": "acme", "kpi": "energy_consumption", "value": 130000, "unit": "MWh", "period": 2025, "boundary": "operational control", "document_id": "doc_kpi_2025", "page": 6},
+    {"id": "obs_waste_2025", "org": "acme", "kpi": "waste_total", "value": 5000, "unit": "t", "period": 2025, "boundary": "operational control", "document_id": "doc_kpi_2025", "page": 7},
+    {"id": "obs_pack_2025", "org": "acme", "kpi": "packaging_recyclable_share", "value": 72, "unit": "%", "period": 2025, "boundary": "operational control", "document_id": "doc_kpi_2025", "page": 7},
+    {"id": "obs_water_2021", "org": "acme", "kpi": "water_withdrawal", "value": 1200000, "unit": "m3", "period": 2021, "boundary": "operational control", "document_id": "doc_kpi_2021", "page": 9}
+  ],
+  "goals": [
+    {"id": "goal_netzero_2040", "org": "acme", "kpi": "ghg_total", "target_value": 0, "target_year": 2040, "document_id": "doc_esg_2025", "page": 12},
+    {"id": "goal_s1_2030", "org": "acme", "kpi": "ghg_scope1", "target_value": 6000, "target_year": 2030, "baseline_value": 15000, "baseline_year": 2020, "interim_milestones": [{"year": 2025, "value": 12500}], "validated_by": "external target validator (example)", "document_id": "doc_kpi_2025", "page": 3}
+  ],
+  "offsets": [
+    {"id": "off_2025", "org": "acme", "year": 2025, "volume_tco2e": 15000, "standard": "example registry", "vintage": 2019, "document_id": "doc_esg_2025", "page": 15}
+  ],
+  "findings": [
+    {"id": "find_pack_2026", "org": "acme", "issuer": "Example Advertising Regulator", "finding_type": "ruling", "stance": "contradicts", "date": "2026-05-10", "about_kpis": ["packaging_recyclable_share"], "text": "The regulator found ACME's claim that all packaging is 100% recyclable misleading, as several film components are not recyclable in kerbside collection.", "document_id": "doc_reg_2026"}
+  ]
+}
