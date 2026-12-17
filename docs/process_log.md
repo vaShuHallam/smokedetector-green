@@ -59,3 +59,8 @@ Dated record of what was done, why, and what came out. Use it as source material
 - AI use is permitted for the build; not for the literature review or report text.
 - LLM: local model as the main method (Ollama, or a GPU server via the same OpenAI-compatible API); Anthropic API as a comparison on a sample.
 - Repo: github.com/vaShuHallam/smokedetector-green (CI runs tests on every push).
+
+## 2026-12-17 — Compute
+
+- Laptop: i7-10510U, 16 GB RAM, no usable GPU → local runs only for small tests (~1 min per claim with a 7B model on CPU).
+- Full runs on Google Colab GPU (school account), via `notebooks/colab_run.ipynb`; default model `qwen2.5:14b-instruct` on a T4.

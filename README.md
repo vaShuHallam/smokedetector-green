@@ -44,6 +44,10 @@ API comparison: `cp .env.example .env`, put `ANTHROPIC_API_KEY` in `.env` (never
 
 `--max-passages` caps API calls while you test. Every kept claim's span is checked to occur verbatim in the report; anything else is logged under `_extraction.dropped`.
 
+### Full runs on a Colab GPU
+
+[Open `notebooks/colab_run.ipynb` in Colab](https://colab.research.google.com/github/vaShuHallam/smokedetector-green/blob/main/notebooks/colab_run.ipynb). It clones this repo and EmeraldMind's data, builds the graph, starts Ollama, runs the baseline, local LLM and R2-off runs (plus an optional API sample), and saves everything to Google Drive.
+
 ### EmeraldData
 
 Download `emerald_data.csv` from the Hugging Face dataset `geoka/EmeraldData` (CC-BY-4.0), then:
