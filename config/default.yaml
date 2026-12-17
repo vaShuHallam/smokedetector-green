@@ -17,7 +17,19 @@ llm:
       type: openai_compatible
       base_url: http://GPU-HOST:8000/v1
       model: Qwen/Qwen2.5-14B-Instruct
-    api:                     # comparison run; key from ANTHROPIC_API_KEY in .env
+    groq:                    # free tier; key from GROQ_API_KEY (console.groq.com)
+      type: openai_compatible
+      base_url: https://api.groq.com/openai/v1
+      model: openai/gpt-oss-120b
+      api_key_env: GROQ_API_KEY
+      json_mode: true
+    gemini:                  # free tier; key from GEMINI_API_KEY (Google AI Studio)
+      type: openai_compatible
+      base_url: https://generativelanguage.googleapis.com/v1beta/openai
+      model: gemini-2.5-flash
+      api_key_env: GEMINI_API_KEY
+      json_mode: true
+    anthropic:               # paid; key from ANTHROPIC_API_KEY
       type: anthropic
       model: claude-sonnet-5-5
 

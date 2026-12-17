@@ -40,7 +40,7 @@ python -m esgproof extract report.pdf --org acme --period 2024 --name "ACME plc"
 
 GPU machine: run Ollama or vLLM there, set `base_url` and `model` under `llm.providers.gpu` in `config/default.yaml`, and add `--provider gpu`.
 
-API comparison: `cp .env.example .env`, put `ANTHROPIC_API_KEY` in `.env` (never commit it), add `--provider api`.
+Hosted comparison (free tiers): `cp .env.example .env`, put `GROQ_API_KEY` or `GEMINI_API_KEY` in `.env` (never commit it), add `--provider groq` or `--provider gemini`. Free-tier limits change; check the provider's page before a large run.
 
 `--max-passages` caps API calls while you test. Every kept claim's span is checked to occur verbatim in the report; anything else is logged under `_extraction.dropped`.
 

@@ -77,21 +77,38 @@ class OpenAICompatibleClient:
     """
 
     def __init__(self, base_url: str, model: str, max_tokens: int = 2000, temperature: float = 0.0,
-                 json_mode: bool = True, timeout: float = 300.0, api_key: Optional[str] = None):
+                 json_mode: bool = True, timeout: float = 300.0, api_key: Optional[str] = None,
+                 api_key_env: str = "LLM_API_KEY", min_interval: float = 0.0):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model, self.max_tokens, self.temperature = model, max_tokens, temperature
         self.json_mode, self.timeout = json_mode, timeout
-        self.api_key = api_key or os.environ.get("LLM_API_KEY")
+        self.api_key = api_key or os.environ.get(api_key_env)
+        self.min_interval = min_interval  # seconds between calls, to respect free-tier rate limits
+        self._last = 0.0
         self.calls = 0
 
     def _post(self, payload: dict) -> dict:
+        import time
+        import urllib.error
         import urllib.request
+
+        wait = self.min_interval - (time.time() - self._last)
+        if wait > 0:
+            time.sleep(wait)
+        self._last = time.time()
 
         req = urllib.request.Request(self.url, data=json.dumps(payload).encode(), method="POST",
                                      headers={"Content-Type": "application/json",
                                               **({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {})})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            return json.loads(resp.read().decode())
+        for attempt in range(5):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    return json.loads(resp.read().decode())
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429 and attempt < 4:  # rate limited: back off and retry
+                    time.sleep(float(exc.headers.get("Retry-After") or 10 * (attempt + 1)))
+                    continue
+                raise
 
     def complete_json(self, system: str, user: str) -> Any:
         last_error: Optional[Exception] = None
@@ -137,5 +154,6 @@ def client_from_config(cfg: dict, provider: Optional[str] = None) -> LLMClient:
         return AnthropicClient(model=p["model"], **common)
     if kind == "openai_compatible":
         return OpenAICompatibleClient(base_url=p["base_url"], model=p["model"], json_mode=p.get("json_mode", True),
-                                      timeout=p.get("timeout", 300), **common)
+                                      timeout=p.get("timeout", 300), api_key_env=p.get("api_key_env", "LLM_API_KEY"),
+                                      min_interval=p.get("min_interval", 2.5 if "api_key_env" in p else 0.0), **common)
     raise ValueError(f"Unknown provider type {kind!r}")

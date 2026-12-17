@@ -47,5 +47,6 @@ def test_provider_selection():
     cfg = load_config()
     assert isinstance(client_from_config(cfg), OpenAICompatibleClient)  # default: local
     assert client_from_config(cfg, "gpu").model.startswith("Qwen/")
+    assert client_from_config(cfg, "groq").url.startswith("https://api.groq.com")
     with pytest.raises(ValueError):
         client_from_config(cfg, "nope")

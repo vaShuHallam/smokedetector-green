@@ -64,3 +64,4 @@ Dated record of what was done, why, and what came out. Use it as source material
 
 - Laptop: i7-10510U, 16 GB RAM, no usable GPU → local runs only for small tests (~1 min per claim with a 7B model on CPU).
 - Full runs on Google Colab GPU (school account), via `notebooks/colab_run.ipynb`; default model `qwen2.5:14b-instruct` on a T4.
+- Comparison model: free hosted tier instead of a paid API. Default Groq `openai/gpt-oss-120b` (free tier ~1,000 requests/day); Gemini as alternative (free-tier prompts may be used for training; acceptable as reports are public). Client spaces calls and backs off on HTTP 429.
