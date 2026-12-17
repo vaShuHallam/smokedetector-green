@@ -25,11 +25,11 @@ def _load_env() -> None:
         pass
 
 
-def _extractor(name: str, cfg: dict):
+def _extractor(name: str, cfg: dict, provider=None):
     from .extract import HeuristicExtractor, LLMExtractor, client_from_config
 
     if name == "llm":
-        return LLMExtractor(client_from_config(cfg))
+        return LLMExtractor(client_from_config(cfg, provider))
     return HeuristicExtractor(vague_terms=cfg["rules"].get("vague_terms"))
 
 
@@ -58,7 +58,7 @@ def cmd_extract(args, cfg) -> None:
     else:
         report = parse_text(path.read_text(encoding="utf-8"), report_id=args.report_id or path.stem, max_chars=max_chars)
     result = extract_claims(
-        report, _extractor(args.extractor, cfg), cfg, org=args.org, period=args.period,
+        report, _extractor(args.extractor, cfg, args.provider), cfg, org=args.org, period=args.period,
         org_name=args.name, prefilter=cfg["extraction"]["prefilter"], max_passages=args.max_passages,
     )
     payload = {"claims": [c.model_dump(mode="json") for c in result.claims],
@@ -81,7 +81,7 @@ def cmd_eval_emerald(args, cfg) -> None:
 
     items = load_emeralddata(args.csv, limit=args.limit)
     graph = load_graph(args.graph) if args.graph else EvidenceGraph()
-    ext = _extractor(args.extractor, cfg)
+    ext = _extractor(args.extractor, cfg, args.provider)
     gold, pred, rows, per_item = [], [], [], []
     for it in items:
         # Use the company's own report year when the graph has one.
@@ -135,6 +135,7 @@ def main(argv=None) -> None:
     e.add_argument("--report-id")
     e.add_argument("--extractor", choices=["llm", "heuristic"], default="heuristic")
     e.add_argument("--max-passages", type=int, help="cap LLM calls while testing")
+    e.add_argument("--provider", help="llm provider block: local, gpu or api")
     e.add_argument("--out")
 
     v = sub.add_parser("eval-emerald", help="evaluate on the EmeraldData CSV")
@@ -143,6 +144,7 @@ def main(argv=None) -> None:
     v.add_argument("--extractor", choices=["llm", "heuristic"], default="heuristic")
     v.add_argument("--period", type=int, default=2023)
     v.add_argument("--limit", type=int)
+    v.add_argument("--provider", help="llm provider block: local, gpu or api")
     v.add_argument("--disable", nargs="*", default=[], help="rule codes to switch off, e.g. R2")
     v.add_argument("--out")
 

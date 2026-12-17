@@ -68,6 +68,49 @@ class AnthropicClient:
         raise last_error  # type: ignore[misc]
 
 
+class OpenAICompatibleClient:
+    """Any server speaking the OpenAI chat-completions API: Ollama (local),
+    vLLM or LM Studio (local or a GPU machine), or a hosted endpoint.
+
+    Ollama: base_url http://localhost:11434/v1, no key needed.
+    A key, if the server needs one, is read from LLM_API_KEY.
+    """
+
+    def __init__(self, base_url: str, model: str, max_tokens: int = 2000, temperature: float = 0.0,
+                 json_mode: bool = True, timeout: float = 300.0, api_key: Optional[str] = None):
+        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.model, self.max_tokens, self.temperature = model, max_tokens, temperature
+        self.json_mode, self.timeout = json_mode, timeout
+        self.api_key = api_key or os.environ.get("LLM_API_KEY")
+        self.calls = 0
+
+    def _post(self, payload: dict) -> dict:
+        import urllib.request
+
+        req = urllib.request.Request(self.url, data=json.dumps(payload).encode(), method="POST",
+                                     headers={"Content-Type": "application/json",
+                                              **({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {})})
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            return json.loads(resp.read().decode())
+
+    def complete_json(self, system: str, user: str) -> Any:
+        last_error: Optional[Exception] = None
+        for attempt in range(2):
+            prompt = user if attempt == 0 else user + "\n\nYour previous reply was not valid JSON. Reply with JSON only."
+            payload = {"model": self.model, "temperature": self.temperature, "max_tokens": self.max_tokens,
+                       "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}
+            if self.json_mode:
+                payload["response_format"] = {"type": "json_object"}
+            data = self._post(payload)
+            self.calls += 1
+            text = data["choices"][0]["message"]["content"] or ""
+            try:
+                return parse_json_reply(text)
+            except ValueError as exc:
+                last_error = exc
+        raise last_error  # type: ignore[misc]
+
+
 class MockClient:
     """Returns canned replies; for tests. `responder(system, user)` -> dict or JSON string."""
 
@@ -81,9 +124,18 @@ class MockClient:
         return parse_json_reply(reply) if isinstance(reply, str) else reply
 
 
-def client_from_config(cfg: dict) -> LLMClient:
+def client_from_config(cfg: dict, provider: Optional[str] = None) -> LLMClient:
+    """`provider` picks a block under `llm.providers`; default is `llm.default`."""
     llm = cfg.get("llm", {})
-    provider = llm.get("provider", "anthropic")
-    if provider == "anthropic":
-        return AnthropicClient(model=llm["model"], max_tokens=llm.get("max_tokens", 2000), temperature=llm.get("temperature", 0.0))
-    raise ValueError(f"Unknown LLM provider: {provider}")
+    name = provider or llm.get("default", "local")
+    p = llm.get("providers", {}).get(name)
+    if p is None:
+        raise ValueError(f"Unknown LLM provider {name!r}; configured: {list(llm.get('providers', {}))}")
+    kind = p.get("type", name)
+    common = dict(max_tokens=p.get("max_tokens", 2000), temperature=p.get("temperature", 0.0))
+    if kind == "anthropic":
+        return AnthropicClient(model=p["model"], **common)
+    if kind == "openai_compatible":
+        return OpenAICompatibleClient(base_url=p["base_url"], model=p["model"], json_mode=p.get("json_mode", True),
+                                      timeout=p.get("timeout", 300), **common)
+    raise ValueError(f"Unknown provider type {kind!r}")

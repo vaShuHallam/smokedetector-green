@@ -1,0 +1,61 @@
+# Process log
+
+Dated record of what was done, why, and what came out. Use it as source material for the methodology and evaluation sections; write those yourself.
+
+## 2026-12-14 — Design
+
+- **Aim:** extend EmeraldMind (KG-augmented greenwashing detection, WWW 2026) with ClaimVer-style (EMNLP Findings 2024) claim-level proofs that explain *why* a claim has no evidential weight.
+- **Labels:** Supported / Weightless (+ reason code) / Unverifiable / Contradicted. Weightless replaces ClaimVer's "Extrapolatory".
+- **Reason codes R1–R8** as deterministic graph checks (track record, self-attested, scope omission, vagueness, outdated, cherry-picking, offset reliance, boundary mismatch). R0 = inconclusive evidence (fallback).
+- **Scoring:** ClaimVer TMS × independence × recency × specificity; ESG-KAS with asymmetric sigmoid (γ = 3 below zero, 1 above), divided by the number of claims. ClaimVer's own γ choice is ambiguous in the paper, so it was fixed here.
+- **Decision:** the LLM only extracts and types claims; labels, reasons and scores are computed in code, so every verdict can be rechecked.
+- Design doc: https://claude.ai/artifact/59qoS2ty3AGHLnbVVPswKN
+
+## 2026-12-14 — Data sources checked
+
+| Dataset | Use | Licence | Note |
+| --- | --- | --- | --- |
+| EmeraldData (HF `geoka/EmeraldData`) | main benchmark, 620 claims (225 GW / 395 not) | CC-BY-4.0 | semi-synthetic, LLM-assisted |
+| GreenClaims (`datasets/green_claims.csv` in EmeraldMind repo) | real-world set, 51 claims, 37 (company, year) pairs | check | small |
+| environmental_claims (Stammbach et al.) | claim filtering | CC-BY-NC-SA-4.0 | card lists 300 and 265 for val/test sizes |
+| Motz et al. DAX40 | real reports for hand-labelling | V2 reported CC-BY-4.0 | confirm on KIT record |
+
+- EmeraldData companies: 28 name strings, 21 companies after merging spellings. Amazon = 291/620 (47%); Amazon + Shell = 60%. → report results per company.
+- EmeraldData contains companies (Nestlé, Adidas, H&M, Neste …) that are **not** in GreenClaims' 37 pairs, although the paper says claims were filtered to those pairs.
+- Report years from GreenClaims: Amazon 2022, Shell 2023, Starbucks 2022, Lufthansa 2023.
+
+## 2026-12-14 — M1: rules and scoring
+
+- Built schema, R1–R8, scoring, proof objects; synthetic ACME graph with 12 claims, one per rule. All get the expected label.
+- **Refinement:** R3 fires only when the claim does not name its scopes ("our emissions fell"), not for "Scope 1 emissions were X".
+- **Open judgement:** R2 (self-attested) is strict; may need softening.
+
+## 2026-12-14 — M2: extraction
+
+- PDF/text → passages with page numbers and character offsets.
+- Two extractors: LLM and rule-based baseline. A claim is kept only if its span occurs verbatim in the report (paraphrases dropped and logged).
+- **Refinement:** R1 "no goal recorded" fires only if the company's own reports are in the graph (otherwise missing data looks like a missing commitment).
+
+## 2026-12-14 — M3 (start): evidence graph from EmeraldMind's release
+
+- Source: `datasets/data/kpis.tar.gz` and `text.tar.gz` in github.com/ai4greenwashing/EmeraldMind: 37 reports, 2,205 pages, 18,133 extracted KPI observations (15,684 achieved, 1,342 target, 635 baseline, 437 projection). 94% of KPI entries have type "other".
+- Mapping to our KPI list: 1,423 achieved + 79 baseline + 115 target observations kept; the rest had units or titles outside the registry.
+- **Data quality finding:** 215 KPI–year pairs had conflicting values (e.g. Starbucks 2022 scope 1: 358,500 vs 14.8 million; Shell scope 1 mixed with per-business figures). Rule: keep a value only with a strict majority; 146 ambiguous pairs dropped.
+- Result graph: 35 organisations, 445 KPI observations, 69 goals.
+
+## 2026-12-14 — First EmeraldData run (rule-based extractor)
+
+| Setting | Coverage | Acc. (covered) | Macro-F1 (covered) |
+| --- | --- | --- | --- |
+| All rules | 40% | 0.422 | 0.297 |
+| R2 off | 40% | 0.438 | 0.327 |
+
+- Predicts "not greenwashing" almost never (4 times with R2 off).
+- False alarms (R2 off, 140): R1 71, R4 45, R6 22.
+- Rule-based extractor typed 440/620 claims as "vague" → too weak; LLM extractor needed.
+
+## 2026-12-17 — Decisions
+
+- AI use is permitted for the build; not for the literature review or report text.
+- LLM: local model as the main method (Ollama, or a GPU server via the same OpenAI-compatible API); Anthropic API as a comparison on a sample.
+- Repo: github.com/vaShuHallam/smokedetector-green (CI runs tests on every push).

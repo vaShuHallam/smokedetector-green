@@ -30,11 +30,17 @@ python -m esgproof assess data/samples/acme_graph.json claims.json --json > out.
 
 ### Real reports with the LLM extractor
 
+Local model (default, free): install [Ollama](https://ollama.com), then
+
 ```bash
-cp .env.example .env          # then put your key in .env (never commit it)
+ollama pull qwen2.5:7b-instruct
 python -m esgproof extract report.pdf --org acme --period 2024 --name "ACME plc" \
     --extractor llm --max-passages 20 --out claims.json
 ```
+
+GPU machine: run Ollama or vLLM there, set `base_url` and `model` under `llm.providers.gpu` in `config/default.yaml`, and add `--provider gpu`.
+
+API comparison: `cp .env.example .env`, put `ANTHROPIC_API_KEY` in `.env` (never commit it), add `--provider api`.
 
 `--max-passages` caps API calls while you test. Every kept claim's span is checked to occur verbatim in the report; anything else is logged under `_extraction.dropped`.
 
@@ -98,6 +104,10 @@ tests/
 ## Data
 
 The sample data is synthetic. For the real datasets (EmeraldData, GreenClaims, environmental_claims, Motz et al. DAX40), their licences and how they map to these labels, see `docs/design.md`.
+
+## Process log
+
+Steps, decisions and results are recorded in `docs/process_log.md`.
 
 ## AI use
 

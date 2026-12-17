@@ -5,10 +5,21 @@
 config_version: "v0.2"
 
 llm:
-  provider: anthropic        # key from ANTHROPIC_API_KEY (environment or .env), never stored here
-  model: claude-sonnet-5-5
-  max_tokens: 2000
-  temperature: 0.0
+  default: local             # which provider block below to use; override with --provider
+  providers:
+    local:                   # Ollama on your machine: `ollama pull qwen2.5:7b-instruct`
+      type: openai_compatible
+      base_url: http://localhost:11434/v1
+      model: qwen2.5:7b-instruct
+      json_mode: true
+      timeout: 300
+    gpu:                     # vLLM / Ollama on a GPU machine; edit base_url and model
+      type: openai_compatible
+      base_url: http://GPU-HOST:8000/v1
+      model: Qwen/Qwen2.5-14B-Instruct
+    api:                     # comparison run; key from ANTHROPIC_API_KEY in .env
+      type: anthropic
+      model: claude-sonnet-5-5
 
 extraction:
   max_passage_chars: 1500
