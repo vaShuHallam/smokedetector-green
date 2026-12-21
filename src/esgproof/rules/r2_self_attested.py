@@ -9,6 +9,11 @@ from .base import Rule, RuleContext, RuleResult
 
 
 def check(ctx: RuleContext) -> Optional[RuleResult]:
+    # Only claims that need outside validation: a company's own report can show
+    # what it did, but not that it beats peers, holds a label, or will hit a target.
+    applies = ctx.cfg["rules"].get("R2_applies_to")
+    if applies is not None and ctx.claim.claim_type.value not in applies:
+        return None
     support = [e for e in ctx.evidence if e.stance != Stance.CONTRADICTS]
     if not support:
         return None

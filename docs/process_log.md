@@ -82,3 +82,10 @@ Dated record of what was done, why, and what came out. Use it as source material
 - Gemini comparison model: `gemini-3-flash-preview` (3.8-flash was overloaded, then quota-limited). It is a thinking model: a 2,000-token budget truncated some JSON replies, so the budget was raised to 8,192 with `reasoning_effort: low`.
 - Gemini free tier on `gemini-3-flash-preview` hit its quota (429) after ~17 claims; 4 of those replies were cut off (run used the old 2,000-token budget). The comparison sample needs a model with a higher free daily limit, several days, or paid usage.
 - A run that failed on every claim overwrote the earlier good 100-claim local result. Fix: an early-stopped run now saves finished claims to `*.partial.json` and never overwrites the full result.
+
+## 2026-12-21 — Text evidence (M3)
+
+- **Why:** 82% of EmeraldData claims are qualitative, so KPI evidence alone can never support them; the system could not predict "not greenwashing".
+- **How:** report pages from EmeraldMind's `text.tar.gz` split into ~900-character passages (7,786 passages, 35 organisations; 555/620 claims have report text). BM25 retrieves the top 3 passages within the claim's company; one LLM call judges each as supports / contradicts / neutral and must quote the sentence it relies on. A stance is kept only if the quote occurs verbatim in the passage; neutral passages are dropped (retrieval alone is not evidence).
+- **Design change, R2:** with passages as evidence nearly every claim is backed only by the company's own report, so R2 would flag all of them. R2 now applies only to claims that need outside validation: target, offset, comparative, certification (`rules.R2_applies_to`). Rationale: a report can show what a company did, not that it beats peers, holds a label, or will meet a target.
+- Spot check (no LLM): BM25 top passage was on-topic for sampled Delta claims (e.g. plastics claim → "reducing waste onboard", p. 36).

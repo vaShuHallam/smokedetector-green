@@ -35,6 +35,10 @@ llm:
       type: anthropic
       model: claude-sonnet-5-5
 
+text:
+  k: 3                     # passages judged per claim
+  max_chars: 900           # passage size
+
 extraction:
   max_passage_chars: 1500
   prefilter: true            # skip passages with no environmental terms
@@ -70,6 +74,7 @@ matching:
 
 rules:
   disabled: []           # e.g. [R2] for ablations
+  R2_applies_to: [target, offset, comparative, certification]  # null = all claim types
   R5_max_age_years: 2
   R7_max_offset_share: 0.50
   vague_terms:

@@ -59,8 +59,16 @@ def label_claim(evidence, reasons: list[RuleResult]) -> tuple[Label, list[RuleRe
     return Label.UNVERIFIABLE, reasons
 
 
-def assess_claim(claim: Claim, graph: EvidenceGraph, cfg: dict, similarity: Optional[Similarity] = None) -> Proof:
+def assess_claim(claim: Claim, graph: EvidenceGraph, cfg: dict, similarity: Optional[Similarity] = None,
+                 text=None) -> Proof:
+    """`text` = (TextIndex, StanceJudge) to add judged report passages as evidence."""
     evidence = assign_stances(claim, graph, retrieve(claim, graph), cfg)
+    if text is not None:
+        from .text_evidence import passage_evidence
+
+        index, judge = text
+        k = cfg.get("text", {}).get("k", 3)
+        evidence += passage_evidence(claim, judge.judge(claim, index.search(claim.org, claim.span, k=k)))
     reasons = run_rules(RuleContext(claim=claim, graph=graph, evidence=evidence, cfg=cfg))
     label, reasons = label_claim(evidence, reasons)
 
@@ -94,9 +102,10 @@ def assess(
     graph: EvidenceGraph,
     cfg: Optional[dict] = None,
     similarity: Optional[Similarity] = None,
+    text=None,
 ) -> ReportAssessment:
     cfg = cfg or load_config()
-    proofs = [assess_claim(c, graph, cfg, similarity) for c in claims]
+    proofs = [assess_claim(c, graph, cfg, similarity, text) for c in claims]
     n = len(proofs)
     covered = sum(1 for p in proofs if p.evidence)
     coverage = covered / n if n else 0.0

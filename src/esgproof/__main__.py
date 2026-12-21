@@ -82,6 +82,15 @@ def cmd_eval_emerald(args, cfg) -> None:
     items = load_emeralddata(args.csv, limit=args.limit)
     graph = load_graph(args.graph) if args.graph else EvidenceGraph()
     ext = _extractor(args.extractor, cfg, args.provider)
+    text = None
+    if args.text_dir:
+        from .extract import client_from_config
+        from .text_evidence import StanceJudge, load_emeraldmind_text
+
+        index = load_emeraldmind_text(args.text_dir, max_chars=cfg.get("text", {}).get("max_chars", 900))
+        judge = StanceJudge(client_from_config(cfg, args.provider))
+        text = (index, judge)
+        print(f"Text evidence: {len(index.passages)} passages from {len(index.orgs())} organisations", file=sys.stderr)
     gold, pred, rows, per_item, errors = [], [], [], [], []
     in_a_row = 0
     for it in items:
@@ -103,13 +112,23 @@ def cmd_eval_emerald(args, cfg) -> None:
                          "Last error: " + errors[-1]["error"][:200])
             continue
         in_a_row = 0
-        proof = assess_claim(claim, graph, cfg)
+        try:
+            proof = assess_claim(claim, graph, cfg, text=text)
+        except Exception as exc:  # e.g. the judge call failed
+            errors.append({"unique_id": it.unique_id, "error": "judge: " + str(exc)[:290]})
+            print(f"  claim {it.unique_id}: evidence judging failed, skipped ({str(exc)[:120]})", file=sys.stderr)
+            in_a_row += 1
+            if in_a_row >= 5:
+                sys.exit("Stopping: 5 claims in a row failed. Last error: " + errors[-1]["error"][:200])
+            continue
         codes = [r["code"] for r in proof.reasons]
         gold.append(it.gold_label)
         pred.append(to_binary(proof.label))
         rows.append((it.silver_type, codes))
         per_item.append({"unique_id": it.unique_id, "gold": it.gold_label, "label": proof.label.value,
-                         "reasons": codes, "silver_type": it.silver_type, "claim_type": claim.claim_type.value})
+                         "reasons": codes, "silver_type": it.silver_type, "claim_type": claim.claim_type.value,
+                         "evidence": [{"kind": e.kind, "stance": e.stance, "page": e.doc_page, "text": e.text[:300]}
+                                      for e in proof.evidence if e.stance != "neutral"][:5]})
     out = {"metrics": binary_metrics(gold, pred), "n_extraction_errors": len(errors), "errors": errors,
            "type_vs_reason": reason_type_table(rows),
            "extractor": args.extractor, "config_version": cfg["config_version"], "items": per_item}
@@ -162,6 +181,7 @@ def main(argv=None) -> None:
     v.add_argument("--period", type=int, default=2023)
     v.add_argument("--limit", type=int)
     v.add_argument("--provider", help="llm provider block: local, gpu or api")
+    v.add_argument("--text-dir", help="unpacked text.tar.gz: adds judged report passages as evidence (needs an LLM)")
     v.add_argument("--disable", nargs="*", default=[], help="rule codes to switch off, e.g. R2")
     v.add_argument("--out")
 
