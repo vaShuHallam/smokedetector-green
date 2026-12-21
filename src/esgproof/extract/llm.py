@@ -100,13 +100,15 @@ class OpenAICompatibleClient:
         req = urllib.request.Request(self.url, data=json.dumps(payload).encode(), method="POST",
                                      headers={"Content-Type": "application/json",
                                               **({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {})})
-        for attempt in range(5):
+        for attempt in range(7):
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     return json.loads(resp.read().decode())
             except urllib.error.HTTPError as exc:
-                if exc.code == 429 and attempt < 4:  # rate limited: back off and retry
-                    time.sleep(float(exc.headers.get("Retry-After") or 10 * (attempt + 1)))
+                # 429 rate limited, 5xx overloaded: back off (10, 20, 40, 60 ... s) and retry
+                if exc.code in (429, 500, 502, 503, 504) and attempt < 6:
+                    retry_after = exc.headers.get("Retry-After")
+                    time.sleep(float(retry_after) if retry_after else min(60, 10 * 2 ** attempt))
                     continue
                 body = exc.read().decode(errors="replace")[:500]
                 raise RuntimeError(f"HTTP {exc.code} from {self.url} (model {self.model!r}): {body}") from None

@@ -82,11 +82,16 @@ def cmd_eval_emerald(args, cfg) -> None:
     items = load_emeralddata(args.csv, limit=args.limit)
     graph = load_graph(args.graph) if args.graph else EvidenceGraph()
     ext = _extractor(args.extractor, cfg, args.provider)
-    gold, pred, rows, per_item = [], [], [], []
+    gold, pred, rows, per_item, errors = [], [], [], [], []
     for it in items:
         # Use the company's own report year when the graph has one.
         years = [d.published_on.year for d in graph.documents_of(it.org_id)]
-        claim = claim_from_item(it, ext, cfg, max(years) if years else args.period)
+        try:
+            claim = claim_from_item(it, ext, cfg, max(years) if years else args.period)
+        except Exception as exc:  # one failed call must not end a long run
+            errors.append({"unique_id": it.unique_id, "error": str(exc)[:300]})
+            print(f"  claim {it.unique_id}: extraction failed, skipped ({str(exc)[:120]})", file=sys.stderr)
+            continue
         proof = assess_claim(claim, graph, cfg)
         codes = [r["code"] for r in proof.reasons]
         gold.append(it.gold_label)
@@ -94,13 +99,14 @@ def cmd_eval_emerald(args, cfg) -> None:
         rows.append((it.silver_type, codes))
         per_item.append({"unique_id": it.unique_id, "gold": it.gold_label, "label": proof.label.value,
                          "reasons": codes, "silver_type": it.silver_type, "claim_type": claim.claim_type.value})
-    out = {"metrics": binary_metrics(gold, pred), "type_vs_reason": reason_type_table(rows),
+    out = {"metrics": binary_metrics(gold, pred), "n_extraction_errors": len(errors), "errors": errors,
+           "type_vs_reason": reason_type_table(rows),
            "extractor": args.extractor, "config_version": cfg["config_version"], "items": per_item}
     text = json.dumps(out, indent=2)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
     m = out["metrics"]
-    print(f"n={m['n']} coverage={m['coverage']:.0%} acc_covered={m['accuracy_covered']:.3f} "
+    print(f"errors={len(errors)} n={m['n']} coverage={m['coverage']:.0%} acc_covered={m['accuracy_covered']:.3f} "
           f"acc_all={m['accuracy_all']:.3f} macroF1_covered={m['macro_f1_covered']:.3f}", file=sys.stderr)
     if not args.out:
         print(text)
