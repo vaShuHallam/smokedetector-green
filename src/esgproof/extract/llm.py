@@ -108,7 +108,8 @@ class OpenAICompatibleClient:
                 if exc.code == 429 and attempt < 4:  # rate limited: back off and retry
                     time.sleep(float(exc.headers.get("Retry-After") or 10 * (attempt + 1)))
                     continue
-                raise
+                body = exc.read().decode(errors="replace")[:500]
+                raise RuntimeError(f"HTTP {exc.code} from {self.url} (model {self.model!r}): {body}") from None
 
     def complete_json(self, system: str, user: str) -> Any:
         last_error: Optional[Exception] = None
