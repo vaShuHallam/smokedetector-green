@@ -80,3 +80,5 @@ Dated record of what was done, why, and what came out. Use it as source material
 - Gemini comparison not run yet: `gemini-3.8-flash` returned 503 (overloaded) then 429 (free quota used).
 - Engineering fixes made during the runs: install `zstd` for Ollama; retry on 429/5xx; skip failed claims; stop after 5 failures in a row; keep Ollama alive when a cell is stopped.
 - Gemini comparison model: `gemini-3-flash-preview` (3.8-flash was overloaded, then quota-limited). It is a thinking model: a 2,000-token budget truncated some JSON replies, so the budget was raised to 8,192 with `reasoning_effort: low`.
+- Gemini free tier on `gemini-3-flash-preview` hit its quota (429) after ~17 claims; 4 of those replies were cut off (run used the old 2,000-token budget). The comparison sample needs a model with a higher free daily limit, several days, or paid usage.
+- A run that failed on every claim overwrote the earlier good 100-claim local result. Fix: an early-stopped run now saves finished claims to `*.partial.json` and never overwrites the full result.

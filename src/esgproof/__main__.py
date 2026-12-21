@@ -94,6 +94,11 @@ def cmd_eval_emerald(args, cfg) -> None:
             print(f"  claim {it.unique_id}: extraction failed, skipped ({str(exc)[:120]})", file=sys.stderr)
             in_a_row += 1
             if in_a_row >= 5:
+                if args.out and per_item:  # keep what finished, without overwriting a full earlier result
+                    partial = Path(args.out).with_suffix(".partial.json")
+                    partial.write_text(json.dumps({"metrics": binary_metrics(gold, pred), "items": per_item,
+                                                   "errors": errors, "stopped_early": True}, indent=2), encoding="utf-8")
+                    print(f"Saved {len(per_item)} finished claims to {partial}", file=sys.stderr)
                 sys.exit("Stopping: 5 claims in a row failed. Check the model server, API key or quota. "
                          "Last error: " + errors[-1]["error"][:200])
             continue
