@@ -100,6 +100,8 @@ class OpenAICompatibleClient:
 
         req = urllib.request.Request(self.url, data=json.dumps(payload).encode(), method="POST",
                                      headers={"Content-Type": "application/json",
+                                              # some gateways (e.g. Cloudflare in front of Groq) reject urllib's default agent
+                                              "User-Agent": "esgproof/0.1 (+https://github.com/vaShuHallam/smokedetector-green)",
                                               **({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {})})
         for attempt in range(7):
             try:
