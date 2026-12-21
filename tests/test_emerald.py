@@ -80,3 +80,21 @@ def test_company_aliases_merge():
            for c in ["Nestlé", "Nestle", "Nestlé UK"]}
     assert ids == {"nestle"}
     assert EmeraldItem(unique_id=2, claim="x", gold_label="greenwashing", company="Amazon Web Services").org_id == "amazon"
+
+
+def test_eval_stops_after_five_failures_in_a_row(csv_path, tmp_path, monkeypatch):
+    import esgproof.__main__ as cli
+
+    class Broken:
+        name = "broken"
+
+        def extract(self, *a, **k):
+            raise RuntimeError("connection refused")
+
+    monkeypatch.setattr(cli, "_extractor", lambda *a, **k: Broken())
+    rows = [(i, "Acme is green.", "greenwashing", "Acme", "") for i in range(10, 17)]
+    with open(csv_path, "a", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerows(rows)
+    with pytest.raises(SystemExit) as exc:
+        main(["eval-emerald", str(csv_path), "--out", str(tmp_path / "r.json")])
+    assert "5 claims in a row failed" in str(exc.value)

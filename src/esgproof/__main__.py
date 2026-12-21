@@ -83,6 +83,7 @@ def cmd_eval_emerald(args, cfg) -> None:
     graph = load_graph(args.graph) if args.graph else EvidenceGraph()
     ext = _extractor(args.extractor, cfg, args.provider)
     gold, pred, rows, per_item, errors = [], [], [], [], []
+    in_a_row = 0
     for it in items:
         # Use the company's own report year when the graph has one.
         years = [d.published_on.year for d in graph.documents_of(it.org_id)]
@@ -91,7 +92,12 @@ def cmd_eval_emerald(args, cfg) -> None:
         except Exception as exc:  # one failed call must not end a long run
             errors.append({"unique_id": it.unique_id, "error": str(exc)[:300]})
             print(f"  claim {it.unique_id}: extraction failed, skipped ({str(exc)[:120]})", file=sys.stderr)
+            in_a_row += 1
+            if in_a_row >= 5:
+                sys.exit("Stopping: 5 claims in a row failed. Check the model server, API key or quota. "
+                         "Last error: " + errors[-1]["error"][:200])
             continue
+        in_a_row = 0
         proof = assess_claim(claim, graph, cfg)
         codes = [r["code"] for r in proof.reasons]
         gold.append(it.gold_label)
