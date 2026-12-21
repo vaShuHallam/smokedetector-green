@@ -65,3 +65,17 @@ Dated record of what was done, why, and what came out. Use it as source material
 - Laptop: i7-10510U, 16 GB RAM, no usable GPU → local runs only for small tests (~1 min per claim with a 7B model on CPU).
 - Full runs on Google Colab GPU (school account), via `notebooks/colab_run.ipynb`; default model `qwen2.5:14b-instruct` on a T4.
 - Comparison model: free hosted tier instead of a paid API. Default Groq `openai/gpt-oss-120b` (free tier ~1,000 requests/day); Gemini as alternative (free-tier prompts may be used for training; acceptable as reports are public). Client spaces calls and backs off on HTTP 429.
+
+## 2026-12-21 — First Colab runs (T4, local `qwen2.5:14b-instruct`)
+
+| Run | n | Coverage | Acc. (covered) | F1 GW | F1 not-GW | Claim types |
+| --- | --- | --- | --- | --- | --- | --- |
+| heuristic | 20 | 0.30 | 0.167 | 0.286 | 0.0 | vague 16, target 3, comparative 1 |
+| llm_local | 20 | 0.40 | 0.250 | 0.400 | 0.0 | vague 13, kpi 4, target 3 |
+| llm_local, R2 off | 20 | 0.40 | 0.250 | 0.400 | 0.0 | same |
+| llm_local | 100 | 0.29 | 0.379 | 0.550 | 0.0 | vague 82, target 11, kpi 7 |
+
+- **Finding:** the system never predicts "not greenwashing" (F1 = 0 in every run). Cause: "Supported" needs a KPI figure that matches the claim, but 82% of EmeraldData claims are qualitative (typed "vague"), so they can only be Weightless (R4) or Unverifiable.
+- **Benchmark mismatch:** EmeraldData's "not greenwashing" often means *specific and verifiable* (e.g. a named R&D partnership), not *confirmed by evidence*. This system requires evidence.
+- Gemini comparison not run yet: `gemini-3.8-flash` returned 503 (overloaded) then 429 (free quota used).
+- Engineering fixes made during the runs: install `zstd` for Ollama; retry on 429/5xx; skip failed claims; stop after 5 failures in a row; keep Ollama alive when a cell is stopped.
