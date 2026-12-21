@@ -78,12 +78,13 @@ class OpenAICompatibleClient:
 
     def __init__(self, base_url: str, model: str, max_tokens: int = 2000, temperature: float = 0.0,
                  json_mode: bool = True, timeout: float = 300.0, api_key: Optional[str] = None,
-                 api_key_env: str = "LLM_API_KEY", min_interval: float = 0.0):
+                 api_key_env: str = "LLM_API_KEY", min_interval: float = 0.0, extra: Optional[dict] = None):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model, self.max_tokens, self.temperature = model, max_tokens, temperature
         self.json_mode, self.timeout = json_mode, timeout
         self.api_key = api_key or os.environ.get(api_key_env)
         self.min_interval = min_interval  # seconds between calls, to respect free-tier rate limits
+        self.extra = extra or {}  # provider-specific request fields, e.g. reasoning_effort
         self._last = 0.0
         self.calls = 0
 
@@ -121,6 +122,7 @@ class OpenAICompatibleClient:
                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}
             if self.json_mode:
                 payload["response_format"] = {"type": "json_object"}
+            payload.update(self.extra)
             data = self._post(payload)
             self.calls += 1
             text = data["choices"][0]["message"]["content"] or ""
@@ -158,5 +160,6 @@ def client_from_config(cfg: dict, provider: Optional[str] = None) -> LLMClient:
     if kind == "openai_compatible":
         return OpenAICompatibleClient(base_url=p["base_url"], model=p["model"], json_mode=p.get("json_mode", True),
                                       timeout=p.get("timeout", 300), api_key_env=p.get("api_key_env", "LLM_API_KEY"),
-                                      min_interval=p.get("min_interval", 2.5 if "api_key_env" in p else 0.0), **common)
+                                      min_interval=p.get("min_interval", 2.5 if "api_key_env" in p else 0.0),
+                                      extra=p.get("extra"), **common)
     raise ValueError(f"Unknown provider type {kind!r}")

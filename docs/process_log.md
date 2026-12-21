@@ -79,3 +79,4 @@ Dated record of what was done, why, and what came out. Use it as source material
 - **Benchmark mismatch:** EmeraldData's "not greenwashing" often means *specific and verifiable* (e.g. a named R&D partnership), not *confirmed by evidence*. This system requires evidence.
 - Gemini comparison not run yet: `gemini-3.8-flash` returned 503 (overloaded) then 429 (free quota used).
 - Engineering fixes made during the runs: install `zstd` for Ollama; retry on 429/5xx; skip failed claims; stop after 5 failures in a row; keep Ollama alive when a cell is stopped.
+- Gemini comparison model: `gemini-3-flash-preview` (3.8-flash was overloaded, then quota-limited). It is a thinking model: a 2,000-token budget truncated some JSON replies, so the budget was raised to 8,192 with `reasoning_effort: low`.
