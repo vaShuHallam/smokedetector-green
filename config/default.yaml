@@ -23,6 +23,9 @@ llm:
       model: openai/gpt-oss-120b
       api_key_env: GROQ_API_KEY
       json_mode: true
+      max_tokens: 3000         # reasoning model; kept modest for the free tokens-per-minute limit
+      min_interval: 12         # seconds between calls (free tier ~8,000 tokens/minute)
+      extra: { reasoning_effort: low }
     gemini:                  # free tier; key from GEMINI_API_KEY (Google AI Studio)
       type: openai_compatible
       base_url: https://generativelanguage.googleapis.com/v1beta/openai
