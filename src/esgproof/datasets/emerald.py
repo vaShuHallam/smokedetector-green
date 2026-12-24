@@ -15,6 +15,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from ..extract.claims import parse_year
 from ..schema import Claim, ClaimType
 
 _TYPE = re.compile(r"\bType\s*(\d+)\b", re.IGNORECASE)
@@ -86,7 +87,7 @@ def claim_from_item(item: EmeraldItem, extractor, cfg: dict, period: int) -> Cla
         report_id="emeralddata",
         span=item.claim,
         claim_type=ctype,
-        period=raw.get("period") or period,
+        period=parse_year(raw.get("period")) or period,
         kpis=[k for k in raw.get("kpis", []) if k in kpi_names],
         scopes=raw.get("scopes", []) or [],
         entities=[item.company, *(raw.get("entities") or [])],

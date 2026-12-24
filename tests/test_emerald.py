@@ -98,3 +98,19 @@ def test_eval_stops_after_five_failures_in_a_row(csv_path, tmp_path, monkeypatch
     with pytest.raises(SystemExit) as exc:
         main(["eval-emerald", str(csv_path), "--out", str(tmp_path / "r.json")])
     assert "5 claims in a row failed" in str(exc.value)
+
+
+def test_period_given_as_text_is_parsed(cfg):
+    from esgproof.datasets import EmeraldItem
+    from esgproof.extract.claims import parse_year
+
+    assert [parse_year(v) for v in (2022, "2022", "FY2022", "2022-2023", "n/a", None)] == [2022, 2022, 2022, 2022, None, None]
+
+    class Ext:
+        name = "x"
+
+        def extract(self, *a):
+            return [{"span": "x", "claim_type": "kpi", "period": "FY2021"}]
+
+    item = EmeraldItem(unique_id=1, claim="x", gold_label="greenwashing", company="Acme")
+    assert claim_from_item(item, Ext(), cfg, period=2023).period == 2021

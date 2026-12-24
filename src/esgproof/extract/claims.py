@@ -14,7 +14,7 @@ import json
 import re
 from typing import Any, Optional, Protocol
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from ..schema import Claim, ClaimType
 from .llm import LLMClient
@@ -41,6 +41,16 @@ def is_environmental(text: str, terms: Optional[list[str]] = None) -> bool:
 # --------------------------------------------------------------------------
 
 
+def parse_year(value) -> Optional[int]:
+    """Read a reporting year from what a model returns: 2022, "2022", "FY2022", "2022-2023" (-> 2022)."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return int(value) if 1900 < value < 2100 else None
+    m = re.search(r"(19|20)\d\d", str(value))
+    return int(m.group(0)) if m else None
+
+
 class RawClaim(BaseModel):
     """What an extractor returns before validation."""
 
@@ -55,6 +65,11 @@ class RawClaim(BaseModel):
     claimed_reduction_tco2e: Optional[float] = None
     neutrality: bool = False
     period: Optional[int] = None
+
+    @field_validator("period", mode="before")
+    @classmethod
+    def _year(cls, v):
+        return parse_year(v)
 
 
 class Extractor(Protocol):
