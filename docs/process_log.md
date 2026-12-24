@@ -90,3 +90,15 @@ Dated record of what was done, why, and what came out. Use it as source material
 - **Design change, R2:** with passages as evidence nearly every claim is backed only by the company's own report, so R2 would flag all of them. R2 now applies only to claims that need outside validation: target, offset, comparative, certification (`rules.R2_applies_to`). Rationale: a report can show what a company did, not that it beats peers, holds a label, or will meet a target.
 - Spot check (no LLM): BM25 top passage was on-topic for sampled Delta claims (e.g. plastics claim → "reducing waste onboard", p. 36).
 - Hosted comparison switched to Groq `openai/gpt-oss-120b` (free tier). Settings: 3,000 max tokens, reasoning_effort low, 12 s between calls to stay under ~8,000 tokens/minute. Comparison cell now runs both hosted and local models with text evidence on the same claims.
+
+## 2026-12-24 — Hosted vs local, with text evidence (first 20 claims)
+
+| Run | n | Coverage | Acc. (covered) | Acc. (all) | Macro-F1 (covered) |
+| --- | --- | --- | --- | --- | --- |
+| Groq `openai/gpt-oss-120b` + text | 20 | 0.65 | 0.462 | 0.300 | 0.462 |
+| Local `qwen2.5:14b-instruct` + text | 20 | 0.85 | 0.471 | 0.400 | 0.440 |
+
+- Text evidence works: coverage rose from 0.29–0.40 to 0.65–0.85, and macro-F1 is no longer capped by a zero "not greenwashing" F1, so the system now predicts both classes.
+- Local 14B model ≈ hosted 120B model on this sample.
+- Caveats: n = 20 (first rows; mostly Delta and Starbucks), so differences are noise. Majority-class baseline (always "not greenwashing") would score about 0.64 accuracy on the full set; results must be compared against it.
+- Groq: the API's gateway returned 403 to Python's default User-Agent; fixed by sending an explicit one.
