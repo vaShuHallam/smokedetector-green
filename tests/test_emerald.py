@@ -114,3 +114,34 @@ def test_period_given_as_text_is_parsed(cfg):
 
     item = EmeraldItem(unique_id=1, claim="x", gold_label="greenwashing", company="Acme")
     assert claim_from_item(item, Ext(), cfg, period=2023).period == 2021
+
+
+def test_split_is_stratified_disjoint_and_stable():
+    from esgproof.datasets import EmeraldItem, split_items
+
+    items = [EmeraldItem(unique_id=i, claim="x", gold_label="greenwashing" if i % 3 == 0 else "not_greenwashing",
+                         company="A") for i in range(300)]
+    dev, test = split_items(items, "dev"), split_items(items, "test")
+    assert len(dev) + len(test) == 300 and not {i.unique_id for i in dev} & {i.unique_id for i in test}
+    assert sum(i.gold_label == "greenwashing" for i in dev) == 30  # 30% of 100
+    assert [i.unique_id for i in split_items(items, "dev")] == [i.unique_id for i in dev]
+
+
+def test_future_year_from_model_is_not_the_reporting_period(cfg):
+    from esgproof.datasets import EmeraldItem
+
+    class Ext:
+        name = "x"
+
+        def extract(self, *a):
+            return [{"span": "x", "claim_type": "target", "period": 2040}]
+
+    item = EmeraldItem(unique_id=1, claim="We will be net zero by 2040", gold_label="not_greenwashing", company="Acme")
+    assert claim_from_item(item, Ext(), cfg, period=2022).period == 2022
+
+
+def test_cli_set_override_and_split(csv_path, tmp_path):
+    out = tmp_path / "r.json"
+    main(["eval-emerald", str(csv_path), "--split", "test", "--set", "rules.R1_mode=lenient", "--out", str(out)])
+    res = json.loads(out.read_text())
+    assert res["split"] == "test" and res["overrides"] == ["rules.R1_mode=lenient"]

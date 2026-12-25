@@ -87,7 +87,7 @@ def claim_from_item(item: EmeraldItem, extractor, cfg: dict, period: int) -> Cla
         report_id="emeralddata",
         span=item.claim,
         claim_type=ctype,
-        period=parse_year(raw.get("period")) or period,
+        period=min(parse_year(raw.get("period")) or period, period),  # a future year is a target year
         kpis=[k for k in raw.get("kpis", []) if k in kpi_names],
         scopes=raw.get("scopes", []) or [],
         entities=[item.company, *(raw.get("entities") or [])],
@@ -96,3 +96,22 @@ def claim_from_item(item: EmeraldItem, extractor, cfg: dict, period: int) -> Cla
         claimed_boundary=raw.get("claimed_boundary"),
         neutrality=bool(raw.get("neutrality", False)),
     )
+
+
+def split_items(items: list[EmeraldItem], split: str, dev_frac: float = 0.3, seed: int = 13) -> list[EmeraldItem]:
+    """Stratified (by gold label) dev/test split with a fixed seed.
+
+    Tune rules and thresholds on "dev" only; report final numbers on "test".
+    """
+    if split == "all":
+        return items
+    import random
+
+    rng = random.Random(seed)
+    dev_ids: set[int] = set()
+    for label in sorted({i.gold_label for i in items}):
+        ids = sorted(i.unique_id for i in items if i.gold_label == label)
+        rng.shuffle(ids)
+        dev_ids.update(ids[: round(len(ids) * dev_frac)])
+    keep = (lambda i: i.unique_id in dev_ids) if split == "dev" else (lambda i: i.unique_id not in dev_ids)
+    return [i for i in items if keep(i)]

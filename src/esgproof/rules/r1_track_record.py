@@ -13,7 +13,10 @@ def check(ctx: RuleContext) -> Optional[RuleResult]:
     if c.claim_type != ClaimType.TARGET:
         return None
 
+    lenient = ctx.cfg["rules"].get("R1_mode", "strict") == "lenient"
     goals = [g for kpi in c.kpis for g in ctx.graph.goals(c.org, kpi=kpi)]
+    if not goals and lenient:
+        return None  # lenient: only a missed milestone counts, not missing records
     if not goals:
         # Only meaningful if the company's own reporting is in the graph;
         # otherwise the absence is missing data, not a missing commitment.
@@ -30,14 +33,15 @@ def check(ctx: RuleContext) -> Optional[RuleResult]:
     ids: list[str] = []
     for g in goals:
         ids.append(g.id)
-        if g.baseline_year is None or g.baseline_value is None:
-            problems.append(f"{g.id} has no baseline")
-        if not g.interim_milestones:
-            problems.append(f"{g.id} has no interim milestones")
         since = g.baseline_year if g.baseline_year is not None else -1
         progress = [o for o in ctx.graph.observations(c.org, kpi=g.kpi) if o.period > since]
-        if not progress:
-            problems.append(f"{g.id} has no observations of {g.kpi} after its baseline")
+        if not lenient:
+            if g.baseline_year is None or g.baseline_value is None:
+                problems.append(f"{g.id} has no baseline")
+            if not g.interim_milestones:
+                problems.append(f"{g.id} has no interim milestones")
+            if not progress:
+                problems.append(f"{g.id} has no observations of {g.kpi} after its baseline")
         ids.extend(o.id for o in progress)
         better = ctx.better(g.kpi)
         for m in g.interim_milestones:

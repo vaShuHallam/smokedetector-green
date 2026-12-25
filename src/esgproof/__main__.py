@@ -8,6 +8,8 @@
 from __future__ import annotations
 
 import argparse
+
+import yaml
 import json
 import sys
 from pathlib import Path
@@ -79,7 +81,19 @@ def cmd_eval_emerald(args, cfg) -> None:
     from .evaluate import binary_metrics, reason_type_table, to_binary
     from .pipeline import assess_claim
 
-    items = load_emeralddata(args.csv, limit=args.limit)
+    from .datasets import split_items
+
+    items = split_items(load_emeralddata(args.csv), args.split)
+    if args.limit:
+        items = items[: args.limit]
+    if args.set:
+        for kv in args.set:  # e.g. rules.R1_mode=lenient
+            path, _, value = kv.partition("=")
+            node = cfg
+            *parents, leaf = path.split(".")
+            for k in parents:
+                node = node.setdefault(k, {})
+            node[leaf] = yaml.safe_load(value)
     graph = load_graph(args.graph) if args.graph else EvidenceGraph()
     ext = _extractor(args.extractor, cfg, args.provider)
     text = None
@@ -131,7 +145,8 @@ def cmd_eval_emerald(args, cfg) -> None:
                                       for e in proof.evidence if e.stance != "neutral"][:5]})
     out = {"metrics": binary_metrics(gold, pred), "n_extraction_errors": len(errors), "errors": errors,
            "type_vs_reason": reason_type_table(rows),
-           "extractor": args.extractor, "config_version": cfg["config_version"], "items": per_item}
+           "extractor": args.extractor, "config_version": cfg["config_version"], "split": args.split,
+           "overrides": args.set or [], "items": per_item}
     payload = json.dumps(out, indent=2)
     if args.out:
         Path(args.out).write_text(payload, encoding="utf-8")
@@ -184,6 +199,9 @@ def main(argv=None) -> None:
     v.add_argument("--period", type=int, default=2023)
     v.add_argument("--limit", type=int)
     v.add_argument("--provider", help="llm provider block: local, gpu or api")
+    v.add_argument("--split", choices=["all", "dev", "test"], default="all",
+                   help="stratified 30/70 dev/test split (seed 13): tune on dev, report on test")
+    v.add_argument("--set", nargs="*", help="override config values, e.g. rules.R1_mode=lenient")
     v.add_argument("--text-dir", help="unpacked text.tar.gz: adds judged report passages as evidence (needs an LLM)")
     v.add_argument("--disable", nargs="*", default=[], help="rule codes to switch off, e.g. R2")
     v.add_argument("--out")

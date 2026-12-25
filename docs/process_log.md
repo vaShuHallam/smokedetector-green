@@ -121,3 +121,21 @@ Dated record of what was done, why, and what came out. Use it as source material
 - The LLM extractor alone does not help over the rule-based one (0.315 vs 0.327 macro-F1).
 - **Still below the majority-class baseline:** always predicting "not greenwashing" gives accuracy 395/620 = 0.637. The system is not yet better than that on accuracy; macro-F1 is the fairer comparison because of the 64/36 imbalance (baseline macro-F1 = 0.39).
 - Per company (text run, accuracy on all claims): Amazon 0.40 (n=282), Shell 0.28 (76), Starbucks 0.37 (51), Lufthansa 0.33 (30), Nestlé 0.20 (30, coverage 0.23: no Nestlé report in EmeraldMind's release), Etihad 0.64 (11).
+
+## 2026-12-25 — Error analysis (no-text run) and fixes
+
+Precision of each rule when it flags greenwashing (base rate of greenwashing = 0.36):
+
+| Rule | Correct flags | False alarms | Precision |
+| --- | --- | --- | --- |
+| R4 vague | 66 | 42 | 0.61 |
+| R6 cherry-picked | 7 | 12 | 0.37 |
+| R1 track record | 28 | 93 | 0.23 |
+| R2 self-attested | 9 | 44 | 0.17 |
+| R5 outdated | 8 | 40 | 0.17 |
+| Contradicted (KPI) | 6 | 8 | 0.43 |
+
+- **Bug found:** R5 fired 48 times, all on target claims. The LLM set a target claim's year to the target year (e.g. 2040), so the evidence looked 18 years out of date. Fix: a claim's period is never later than the reporting year; R5 no longer applies to targets.
+- R1, R2 and R5 are below the base rate, i.e. worse than guessing. EmeraldData mostly treats stated targets as legitimate; strict R1 treats a target without baseline/milestones as weightless. This is a definitional disagreement, not only an error; to be discussed in the report.
+- Added `rules.R1_mode` (strict | lenient: only a missed milestone counts).
+- **Method change:** stratified dev/test split (30/70, seed 13). Rule variants are compared on dev only; final numbers reported once on test, to avoid tuning on the evaluation data.

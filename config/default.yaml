@@ -78,6 +78,7 @@ matching:
 rules:
   disabled: []           # e.g. [R2] for ablations
   R2_applies_to: [target, offset, comparative, certification]  # null = all claim types
+  R1_mode: strict          # strict: missing baseline/milestones/progress also count; lenient: only a missed milestone
   R5_max_age_years: 2
   R7_max_offset_share: 0.50
   vague_terms:

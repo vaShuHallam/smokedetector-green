@@ -79,3 +79,12 @@ def test_r0_fallback_for_inconclusive_evidence(graph, cfg):
     proof = assess_claim(c, graph, cfg)
     assert proof.label == Label.WEIGHTLESS
     assert [r["code"] for r in proof.reasons] == ["R0"]
+
+
+def test_r5_ignores_targets_and_r1_lenient(graph):
+    c = _claim(span="We will reach net zero by 2040.", claim_type=ClaimType.TARGET, kpis=["ghg_total"], claimed_value=0)
+    strict = assess_claim(c, graph, load_config())
+    lenient = assess_claim(c, graph, load_config(overrides={"rules": {"R1_mode": "lenient"}}))
+    assert "R5" not in [r["code"] for r in strict.reasons]
+    assert "R1" in [r["code"] for r in strict.reasons]
+    assert "R1" not in [r["code"] for r in lenient.reasons]  # no missed milestone, only missing records

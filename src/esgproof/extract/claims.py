@@ -271,7 +271,7 @@ def validate(raw: dict, passage: Passage, report: ParsedReport, org: str, period
         char_end=start + len(exact),
         page=passage.page,
         claim_type=ctype,
-        period=rc.period or period,
+        period=min(rc.period or period, period),  # a future year is a target year, not the reporting period
         kpis=kpis,
         scopes=rc.scopes,
         entities=rc.entities,

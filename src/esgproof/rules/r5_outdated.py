@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ..schema import ClaimType
 from .base import Rule, RuleContext, RuleResult
 
 
 def check(ctx: RuleContext) -> Optional[RuleResult]:
-    if not ctx.evidence:
+    if ctx.claim.claim_type == ClaimType.TARGET or not ctx.evidence:  # targets are about the future
         return None
     max_age = ctx.cfg["rules"]["R5_max_age_years"]
     newest = max(e.evidence_year for e in ctx.evidence)
