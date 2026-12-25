@@ -135,6 +135,50 @@ class OpenAICompatibleClient:
         raise last_error  # type: ignore[misc]
 
 
+class CachedClient:
+    """Wraps any client and stores every reply in a JSON-lines file.
+
+    The key is (model, system prompt, user prompt), so a changed prompt or model
+    is a cache miss. Re-evaluating after a rule change, or resuming a crashed
+    run, then costs no model calls. Keep the file with the results: it is also
+    a record of exactly what the model answered.
+    """
+
+    def __init__(self, inner: LLMClient, path: str, model_id: str):
+        import hashlib  # noqa: F401  (used in _key)
+
+        self.inner, self.path, self.model_id = inner, path, model_id
+        self.hits = self.misses = 0
+        self._store: dict[str, Any] = {}
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                for line in fh:
+                    try:
+                        rec = json.loads(line)
+                        self._store[rec["key"]] = rec["reply"]
+                    except (json.JSONDecodeError, KeyError):
+                        continue  # a half-written last line after a crash
+
+    def _key(self, system: str, user: str) -> str:
+        import hashlib
+
+        return hashlib.sha256(f"{self.model_id}\x00{system}\x00{user}".encode()).hexdigest()
+
+    def complete_json(self, system: str, user: str) -> Any:
+        key = self._key(system, user)
+        if key in self._store:
+            self.hits += 1
+            return self._store[key]
+        reply = self.inner.complete_json(system, user)
+        self.misses += 1
+        self._store[key] = reply
+        os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
+        with open(self.path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"key": key, "model": self.model_id, "reply": reply}) + "\n")
+            fh.flush()
+        return reply
+
+
 class MockClient:
     """Returns canned replies; for tests. `responder(system, user)` -> dict or JSON string."""
 
@@ -149,7 +193,23 @@ class MockClient:
 
 
 def client_from_config(cfg: dict, provider: Optional[str] = None) -> LLMClient:
-    """`provider` picks a block under `llm.providers`; default is `llm.default`."""
+    """`provider` picks a block under `llm.providers`; default is `llm.default`.
+
+    If `llm.cache_dir` (or the ESGPROOF_CACHE_DIR environment variable) is set,
+    the client is wrapped in a CachedClient with one file per provider and model.
+    """
+    client = _raw_client(cfg, provider)
+    cache_dir = os.environ.get("ESGPROOF_CACHE_DIR") or cfg.get("llm", {}).get("cache_dir")
+    if cache_dir:
+        llm = cfg.get("llm", {})
+        name = provider or llm.get("default", "local")
+        model = llm.get("providers", {}).get(name, {}).get("model", name)
+        safe = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{name}__{model}")
+        return CachedClient(client, os.path.join(cache_dir, f"{safe}.jsonl"), model_id=f"{name}:{model}")
+    return client
+
+
+def _raw_client(cfg: dict, provider: Optional[str] = None) -> LLMClient:
     llm = cfg.get("llm", {})
     name = provider or llm.get("default", "local")
     p = llm.get("providers", {}).get(name)

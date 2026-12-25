@@ -132,14 +132,17 @@ def cmd_eval_emerald(args, cfg) -> None:
     out = {"metrics": binary_metrics(gold, pred), "n_extraction_errors": len(errors), "errors": errors,
            "type_vs_reason": reason_type_table(rows),
            "extractor": args.extractor, "config_version": cfg["config_version"], "items": per_item}
-    text = json.dumps(out, indent=2)
+    payload = json.dumps(out, indent=2)
     if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
+        Path(args.out).write_text(payload, encoding="utf-8")
     m = out["metrics"]
+    clients = [getattr(ext, "client", None), text[1].client if text else None]
+    for c in {id(c): c for c in clients if c is not None and hasattr(c, "hits")}.values():
+        print(f"  cache: {c.hits} reused, {c.misses} new model calls ({c.path})", file=sys.stderr)
     print(f"errors={len(errors)} n={m['n']} coverage={m['coverage']:.0%} acc_covered={m['accuracy_covered']:.3f} "
           f"acc_all={m['accuracy_all']:.3f} macroF1_covered={m['macro_f1_covered']:.3f}", file=sys.stderr)
     if not args.out:
-        print(text)
+        print(payload)
 
 
 def cmd_build_graph(args, cfg) -> None:

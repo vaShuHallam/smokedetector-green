@@ -102,3 +102,9 @@ Dated record of what was done, why, and what came out. Use it as source material
 - Local 14B model ≈ hosted 120B model on this sample.
 - Caveats: n = 20 (first rows; mostly Delta and Starbucks), so differences are noise. Majority-class baseline (always "not greenwashing") would score about 0.64 accuracy on the full set; results must be compared against it.
 - Groq: the API's gateway returned 403 to Python's default User-Agent; fixed by sending an explicit one.
+
+## 2026-12-25 — Faster reruns
+
+- Every LLM answer is cached in Drive (`llm_cache/<provider>__<model>.jsonl`, keyed by model + prompts). Rerunning after a rule change, or resuming a crashed run, makes no new model calls. The cache is also a record of exactly what each model answered (useful for the write-up and reproducibility).
+- Notebook: fixed results folder (`RESULTS_NAME`), a `RUNS` list, finished runs skipped unless `FORCE = True`; partial-limit runs saved with an `_n<LIMIT>` suffix so they never block a full run.
+- Bug fixed on the way: model years given as text ("FY2022", "2022-2023") are parsed instead of failing the claim (3/620 claims affected in the first full local run).
