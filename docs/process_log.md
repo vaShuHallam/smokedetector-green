@@ -108,3 +108,16 @@ Dated record of what was done, why, and what came out. Use it as source material
 - Every LLM answer is cached in Drive (`llm_cache/<provider>__<model>.jsonl`, keyed by model + prompts). Rerunning after a rule change, or resuming a crashed run, makes no new model calls. The cache is also a record of exactly what each model answered (useful for the write-up and reproducibility).
 - Notebook: fixed results folder (`RESULTS_NAME`), a `RUNS` list, finished runs skipped unless `FORCE = True`; partial-limit runs saved with an `_n<LIMIT>` suffix so they never block a full run.
 - Bug fixed on the way: model years given as text ("FY2022", "2022-2023") are parsed instead of failing the claim (3/620 claims affected in the first full local run).
+
+## 2026-12-25 — Full EmeraldData runs (620 claims, local `qwen2.5:14b-instruct`, Colab)
+
+| Run | Coverage | Acc. (covered) | Acc. (all) | Macro-F1 (covered) | F1 GW | F1 not-GW |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rule-based extractor | 0.402 | 0.438 | 0.176 | 0.327 | 0.600 | 0.054 |
+| LLM extractor, no text | 0.440 | 0.410 | 0.181 | 0.315 | 0.571 | 0.059 |
+| LLM extractor + text evidence | 0.694 | 0.512 | 0.355 | 0.511 | 0.521 | 0.502 |
+
+- Text evidence is the step that matters: coverage +25 points, macro-F1 0.31 → 0.51, and "not greenwashing" is now predicted (F1 0.06 → 0.50).
+- The LLM extractor alone does not help over the rule-based one (0.315 vs 0.327 macro-F1).
+- **Still below the majority-class baseline:** always predicting "not greenwashing" gives accuracy 395/620 = 0.637. The system is not yet better than that on accuracy; macro-F1 is the fairer comparison because of the 64/36 imbalance (baseline macro-F1 = 0.39).
+- Per company (text run, accuracy on all claims): Amazon 0.40 (n=282), Shell 0.28 (76), Starbucks 0.37 (51), Lufthansa 0.33 (30), Nestlé 0.20 (30, coverage 0.23: no Nestlé report in EmeraldMind's release), Etihad 0.64 (11).
