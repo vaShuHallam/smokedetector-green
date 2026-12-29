@@ -174,3 +174,18 @@ Precision of each rule when it flags greenwashing (base rate of greenwashing = 0
 - R6 fires on year-on-year changes in related KPIs that EmeraldData does not treat as cherry-picking.
 - The LLM judge often calls a passage with a *different* number a contradiction (e.g. a claim about one programme vs. a figure for another).
 - New switches: `text.contradictions` (false = passages may only support) and notebook `VARIANTS` to compare several rule settings in one run.
+
+## 2026-12-29 — Dev ablation of the three fixes (186 claims)
+
+| Variant | Coverage | Acc. (covered) | Acc. (all) | Macro-F1 | F1 GW | F1 not-GW |
+| --- | --- | --- | --- | --- | --- | --- |
+| base | 0.699 | 0.562 | 0.393 | 0.560 | 0.584 | 0.537 |
+| no passage contradictions | 0.677 | 0.571 | 0.387 | 0.571 | 0.591 | 0.550 |
+| no R6 | 0.699 | 0.585 | 0.409 | 0.584 | 0.597 | 0.571 |
+| targets (R1 lenient, R2 not on targets) | 0.677 | 0.659 | 0.446 | 0.652 | 0.606 | 0.699 |
+| **all three** | 0.656 | **0.721** | **0.473** | **0.708** | 0.646 | 0.770 |
+
+- Each fix helps on its own and they add up: macro-F1 0.56 → 0.71. Accuracy on covered claims (0.72) now beats the majority-class baseline (0.64).
+- Biggest single effect: treating published targets as legitimate commitments (+0.09). This is a definitional choice aligned with EmeraldData, not just tuning; it must be justified in the report.
+- **Chosen configuration ("final")** = all three: `rules.R1_mode=lenient`, `rules.R2_applies_to=[offset,comparative,certification]`, `rules.disabled=[R6]`, `text.contradictions=false`.
+- Risk of overfitting: three decisions chosen on 186 dev claims; the test split (434 claims) is untouched and will be run once.
