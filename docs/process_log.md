@@ -189,3 +189,16 @@ Precision of each rule when it flags greenwashing (base rate of greenwashing = 0
 - Biggest single effect: treating published targets as legitimate commitments (+0.09). This is a definitional choice aligned with EmeraldData, not just tuning; it must be justified in the report.
 - **Chosen configuration ("final")** = all three: `rules.R1_mode=lenient`, `rules.R2_applies_to=[offset,comparative,certification]`, `rules.disabled=[R6]`, `text.contradictions=false`.
 - Risk of overfitting: three decisions chosen on 186 dev claims; the test split (434 claims) is untouched and will be run once.
+
+## 2026-12-29 — Final test run (434 held-out claims, run once)
+
+| Configuration | Coverage | Acc. (covered) | Acc. (all) | Macro-F1 (covered) | F1 GW | F1 not-GW |
+| --- | --- | --- | --- | --- | --- | --- |
+| base | 0.691 | 0.493 | 0.341 | 0.493 | 0.493 | 0.493 |
+| **final** | 0.650 | **0.663** | **0.431** | **0.638** | 0.541 | 0.734 |
+| Majority class ("not greenwashing") | 1.00 | ≈0.64 | ≈0.64 | ≈0.39 | 0 | ≈0.78 |
+
+- The fixes chosen on dev hold up on unseen claims: +0.145 macro-F1 on test vs +0.148 on dev.
+- Test macro-F1 (0.64) is lower than dev (0.71): the expected optimism from choosing settings on dev. The test figure is the one to report.
+- Final system beats the majority baseline on macro-F1 (0.64 vs 0.39). On accuracy it is about equal to the baseline on covered claims and abstains on 35% — report both.
+- Configuration frozen after this run.
