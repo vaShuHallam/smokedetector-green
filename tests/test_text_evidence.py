@@ -79,3 +79,12 @@ def test_load_emeraldmind_text(tmp_path):
     idx = load_emeraldmind_text(tmp_path / "text")
     assert idx.orgs() == ["lufthansa-group"]  # folder name mapped to the EmeraldData org id
     assert idx.passages[0].page == 7 and idx.passages[0].year == 2023
+
+
+def test_passage_contradictions_can_be_switched_off():
+    def responder(system, user):
+        return {"judgements": [{"passage": 1, "stance": "contradicts", "quote": "Starbucks partnered with Volvo Cars"}]}
+
+    on = StanceJudge(MockClient(responder)).judge(_claim("x"), _index().passages[:1])
+    off = StanceJudge(MockClient(responder), allow_contradicts=False).judge(_claim("x"), _index().passages[:1])
+    assert len(on) == 1 and off == []

@@ -158,3 +158,19 @@ Precision of each rule when it flags greenwashing (base rate of greenwashing = 0
 
 - No real difference (+0.003 macro-F1 is about half a claim on 186). Lenient R1 mostly moves flagged targets to "unverifiable" (coverage −2 points), not to "not greenwashing".
 - **Decision:** keep R1 strict. It explains more (names the missing baseline/milestones) at no measurable cost. Report lenient as an ablation.
+
+## 2026-12-29 — Dev error analysis (text run, base)
+
+| Source of a greenwashing flag | Correct | Wrong | Precision |
+| --- | --- | --- | --- |
+| R4 vague | 25 | 8 | 0.76 |
+| R2 self-attested | 11 | 26 | 0.30 |
+| R1 track record | 10 | 25 | 0.29 |
+| R6 cherry-picked | 2 | 10 | 0.17 |
+| Contradiction from report passages only | 1 | 5 | 0.17 |
+| "Supported" (→ not greenwashing) | 33 correct | 9 wrong | 0.79 |
+
+- **Targets drive most false alarms:** 39 target claims in dev, 72% labelled not-greenwashing in EmeraldData; R1 and R2 flag almost all of them. Lenient R1 alone could not help because R2 still applies to targets.
+- R6 fires on year-on-year changes in related KPIs that EmeraldData does not treat as cherry-picking.
+- The LLM judge often calls a passage with a *different* number a contradiction (e.g. a claim about one programme vs. a figure for another).
+- New switches: `text.contradictions` (false = passages may only support) and notebook `VARIANTS` to compare several rule settings in one run.

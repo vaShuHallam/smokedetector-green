@@ -41,6 +41,7 @@ llm:
 text:
   k: 3                     # passages judged per claim
   max_chars: 900           # passage size
+  contradictions: true     # false: passages can only support; contradictions come from KPI data
 
 extraction:
   max_passage_chars: 1500

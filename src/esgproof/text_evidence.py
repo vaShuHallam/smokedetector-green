@@ -166,8 +166,9 @@ def _verbatim(quote: str, text: str) -> Optional[str]:
 
 
 class StanceJudge:
-    def __init__(self, client: LLMClient):
+    def __init__(self, client: LLMClient, allow_contradicts: bool = True):
         self.client = client
+        self.allow_contradicts = allow_contradicts  # False: passages may only support (contradictions come from KPI data)
         self.dropped_quotes = 0
 
     def judge(self, claim: Claim, passages: list[TextPassage]) -> list[tuple[TextPassage, Stance, str]]:
@@ -183,6 +184,8 @@ class StanceJudge:
             except (TypeError, ValueError):
                 continue
             if not 0 <= idx < len(passages) or stance == Stance.NEUTRAL:
+                continue
+            if stance == Stance.CONTRADICTS and not self.allow_contradicts:
                 continue
             quote = _verbatim(str(j.get("quote", "")), passages[idx].text)
             if quote is None:

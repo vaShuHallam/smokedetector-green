@@ -102,7 +102,8 @@ def cmd_eval_emerald(args, cfg) -> None:
         from .text_evidence import StanceJudge, load_emeraldmind_text
 
         index = load_emeraldmind_text(args.text_dir, max_chars=cfg.get("text", {}).get("max_chars", 900))
-        judge = StanceJudge(client_from_config(cfg, args.provider))
+        judge = StanceJudge(client_from_config(cfg, args.provider),
+                            allow_contradicts=cfg.get("text", {}).get("contradictions", True))
         text = (index, judge)
         print(f"Text evidence: {len(index.passages)} passages from {len(index.orgs())} organisations", file=sys.stderr)
     gold, pred, rows, per_item, errors = [], [], [], [], []
