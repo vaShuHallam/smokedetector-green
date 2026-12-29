@@ -148,3 +148,13 @@ Precision of each rule when it flags greenwashing (base rate of greenwashing = 0
 
 - Up from 0.511 macro-F1 on the full set before the fix (different sample, so indicative only). Majority baseline macro-F1 ≈ 0.39.
 - Per company (dev, acc. all): Amazon 0.41 (n=78), Shell 0.30 (27), Starbucks 0.35 (17), Nestlé 0.31 (13, coverage 0.31).
+
+## 2026-12-29 — Dev run B (R1 lenient)
+
+| Run | Coverage | Acc. (covered) | Macro-F1 (covered) | F1 GW | F1 not-GW |
+| --- | --- | --- | --- | --- | --- |
+| base (R1 strict) | 0.699 | 0.562 | 0.560 | 0.584 | 0.537 |
+| R1 lenient | 0.677 | 0.564 | 0.563 | 0.580 | 0.546 |
+
+- No real difference (+0.003 macro-F1 is about half a claim on 186). Lenient R1 mostly moves flagged targets to "unverifiable" (coverage −2 points), not to "not greenwashing".
+- **Decision:** keep R1 strict. It explains more (names the missing baseline/milestones) at no measurable cost. Report lenient as an ablation.
