@@ -139,3 +139,12 @@ Precision of each rule when it flags greenwashing (base rate of greenwashing = 0
 - R1, R2 and R5 are below the base rate, i.e. worse than guessing. EmeraldData mostly treats stated targets as legitimate; strict R1 treats a target without baseline/milestones as weightless. This is a definitional disagreement, not only an error; to be discussed in the report.
 - Added `rules.R1_mode` (strict | lenient: only a missed milestone counts).
 - **Method change:** stratified dev/test split (30/70, seed 13). Rule variants are compared on dev only; final numbers reported once on test, to avoid tuning on the evaluation data.
+
+## 2026-12-29 — Dev run A (base, after the R5 target-year fix)
+
+| Run | Split | n | Coverage | Acc. (covered) | Acc. (all) | Macro-F1 (covered) | F1 GW | F1 not-GW |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| llm_local_text, base | dev | 186 | 0.699 | 0.562 | 0.393 | 0.560 | 0.584 | 0.537 |
+
+- Up from 0.511 macro-F1 on the full set before the fix (different sample, so indicative only). Majority baseline macro-F1 ≈ 0.39.
+- Per company (dev, acc. all): Amazon 0.41 (n=78), Shell 0.30 (27), Starbucks 0.35 (17), Nestlé 0.31 (13, coverage 0.31).
