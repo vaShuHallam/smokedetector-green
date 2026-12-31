@@ -202,3 +202,14 @@ Precision of each rule when it flags greenwashing (base rate of greenwashing = 0
 - Test macro-F1 (0.64) is lower than dev (0.71): the expected optimism from choosing settings on dev. The test figure is the one to report.
 - Final system beats the majority baseline on macro-F1 (0.64 vs 0.39). On accuracy it is about equal to the baseline on covered claims and abstains on 35% — report both.
 - Configuration frozen after this run.
+
+## 2026-12-31 — Hosted vs local model, same 100 claims (base rules)
+
+| Model | n | Coverage | Acc. (covered) | Macro-F1 (covered) | F1 GW | F1 not-GW |
+| --- | --- | --- | --- | --- | --- | --- |
+| Groq `openai/gpt-oss-120b` + text | 99 | 0.525 | 0.558 | 0.528 | 0.410 | 0.646 |
+| Local `qwen2.5:14b-instruct` + text | 100 | 0.620 | 0.581 | 0.558 | 0.458 | 0.658 |
+
+- Run with the older notebook: first 100 claims of the full set (not the test split) and base rule settings. Same claims and rules for both models, so the comparison of models is fair.
+- The free local 14B model matches or beats the hosted 120B model: higher coverage (+9.5 points), slightly higher accuracy and macro-F1. Groq judged fewer passages as supporting/contradicting.
+- Groq free tier completed 99/100 claims (1 failed). Paid Groq upgrades were unavailable ("high demand"), so the free tier was used.
