@@ -213,3 +213,11 @@ Precision of each rule when it flags greenwashing (base rate of greenwashing = 0
 - Run with the older notebook: first 100 claims of the full set (not the test split) and base rule settings. Same claims and rules for both models, so the comparison of models is fair.
 - The free local 14B model matches or beats the hosted 120B model: higher coverage (+9.5 points), slightly higher accuracy and macro-F1. Groq judged fewer passages as supporting/contradicting.
 - Groq free tier completed 99/100 claims (1 failed). Paid Groq upgrades were unavailable ("high demand"), so the free tier was used.
+
+## 2026-12-31 — Hand-labelling set
+
+- 40 claims from the **test** split (seed 2026), only from companies with report text: 15 greenwashing / 25 not (dataset balance), at most 10 per company per class. Amazon 19, Shell 7, Starbucks 3, HSBC UK 2, others 1 each.
+- Each row shows the claim and the top-3 BM25 report passages (the same retrieval the system uses), but **not** the system's label or EmeraldData's gold label, so the labels are blind.
+- Annotator fills: Greenwashing? (Yes/No/Unsure), Label (Supported/Weightless/Unverifiable/Contradicted), Reason code (none, R0–R8), Notes.
+- Claim ids: `data/labelling/sample_ids.json`; sheet built by `data/labelling/build_sheet.py`. Sheet: https://claude.ai/artifact/CEaLYHauxw9CFvZha9QoJN
+- Planned analysis: agreement of the system's label and reason codes with the human labels (Cohen's kappa, per-code precision/recall), and of the human Yes/No with EmeraldData's gold.
